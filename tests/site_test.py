@@ -1,0 +1,346 @@
+"""Browser tests for the website, in live mode (with stand-ins for Supabase and
+Paystack) and in demo mode. Run from the repository root:
+
+    pip install playwright && playwright install chromium
+    python tests/site_test.py
+"""
+import asyncio
+import json
+import os
+import shutil
+import subprocess
+import sys
+import time
+
+from playwright.async_api import async_playwright
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+WEB = os.path.join(HERE, "..", "web")
+PORT = 8765
+BASE = f"http://127.0.0.1:{PORT}/"
+MOCK_SB = open(os.path.join(HERE, "mock-supabase.js")).read()
+MOCK_PS = open(os.path.join(HERE, "mock-paystack.js")).read()
+LIVE_CFG = 'window.TSC_CONFIG={supabaseUrl:"https://mock.supabase.co",supabaseKey:"sb_publishable_test",testMode:true};'
+DEMO_CFG = 'window.TSC_CONFIG={supabaseUrl:"",supabaseKey:"",testMode:true};'
+CHROME = shutil.which("google-chrome") or None
+
+results = []
+
+
+def check(name, ok, detail=""):
+    results.append((name, bool(ok)))
+    print(("ok   " if ok else "FAIL ") + name + ("" if ok else f"\n     {detail}"))
+
+
+async def new_page(browser, cfg, width=1300, mobile=False, supabase_lib="mock"):
+    ctx = await browser.new_context(viewport={"width": width, "height": 860}, is_mobile=mobile, has_touch=mobile)
+    page = await ctx.new_page()
+    errors = []
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    await page.route("**/config.js", lambda r: r.fulfill(body=cfg, content_type="application/javascript"))
+    if supabase_lib == "mock":
+        await page.route("**/vendor/supabase-js.js", lambda r: r.fulfill(body=MOCK_SB, content_type="application/javascript"))
+    elif supabase_lib == "blocked":
+        await page.route("**/vendor/supabase-js.js", lambda r: r.abort())
+    await page.route("https://js.paystack.co/**", lambda r: r.fulfill(body=MOCK_PS, content_type="application/javascript"))
+    await page.route("https://fonts.googleapis.com/**", lambda r: r.abort())
+    await page.route("https://fonts.gstatic.com/**", lambda r: r.abort())
+    return page, errors
+
+
+async def go(page, h, wait=450):
+    await page.evaluate(f"location.hash='{h}'")
+    await page.wait_for_timeout(wait)
+
+
+async def text(page, sel):
+    loc = page.locator(sel).first
+    return (await loc.inner_text()) if await loc.count() else ""
+
+
+async def db(page):
+    return await page.evaluate("JSON.parse(sessionStorage.getItem('tsc-mock-db'))")
+
+
+async def logout(page):
+    await page.evaluate("document.getElementById('logout') && document.getElementById('logout').click()")
+    await page.wait_for_timeout(400)
+
+
+async def live_tests(browser):
+    page, errors = await new_page(browser, LIVE_CFG)
+    await page.goto(BASE + "#home")
+    await page.wait_for_timeout(700)
+    check("live: the site talks to the configured Supabase project", (await page.evaluate("window.__mockClientArgs"))[0] == "https://mock.supabase.co")
+    footer = await text(page, "footer")
+    check("live: no demo wording in the footer", "Prototype" not in footer and "Reset example data" not in footer, footer[-120:])
+
+    # A new visitor enrolls and pays
+    await go(page, "enrol")
+    await page.click(".enopt[data-id=da]")
+    await page.click("#en-next")
+    await page.wait_for_timeout(200)
+    await page.click("#en-continue")
+    await page.wait_for_timeout(200)
+    check("enroll: empty details are refused with messages", await page.locator(".enform .ferr").count() >= 4)
+    await page.fill("#en-name", "Musa Ibrahim")
+    await page.fill("#en-email", "musa@example.com")
+    await page.fill("#en-phone", "08031112222")
+    await page.select_option("#en-who", "Worker")
+    await page.fill("#login-pass", "short")
+    await page.click("#en-continue")
+    await page.wait_for_timeout(250)
+    check("enroll: a short password is refused", "8 characters" in await text(page, ".enform"))
+    await page.fill("#login-pass", "secret123")
+    await page.click("#en-continue")
+    await page.wait_for_timeout(600)
+    check("enroll: account created, payment step shown", (await text(page, ".enmain h2")) == "Review and pay", await text(page, ".enmain"))
+    check("enroll: the price shown comes from the database", "₦100,000" in await text(page, "#en-pay"))
+    check("enroll: the test mode note shows", "Test mode" in await text(page, ".enmain"))
+    await page.click("#en-pay")
+    await page.wait_for_selector(".endone h2", timeout=8000)
+    check("pay: success shows the enrolled screen", "You are enrolled" in await text(page, ".endone h2"))
+    d = await db(page)
+    pays = [p for p in d["payments"] if p["email"] == "musa@example.com"]
+    check("pay: the payment is recorded as paid", len(pays) == 1 and pays[0]["status"] == "paid", pays)
+    check("pay: the enrollment is created", any(e["course_id"] == "da" for e in d["enrollments"]))
+    await page.click("#en-dash")
+    await page.wait_for_timeout(400)
+    check("dashboard: greets the student by first name", "Welcome, Musa" in await text(page, "main h1"))
+    check("dashboard: shows the paid course", "Data Analysis" in await text(page, "main"))
+    check("dashboard: student tabs only", await page.locator("#tabs a").all_inner_texts() == ["Dashboard", "My courses", "My account"])
+
+    # The same course cannot be bought twice
+    await go(page, "enrol")
+    await page.click(".enopt[data-id=da]")
+    await page.click("#en-next")
+    await page.wait_for_timeout(250)
+    check("enroll: an enrolled course is not sold again", "already enrolled" in await text(page, ".enmain h2"))
+
+    # Closing the window, then a transfer that clears later
+    await page.click("[data-act=en-back]")
+    await page.click(".enopt[data-id=ux]")
+    await page.click("#en-next")
+    await page.wait_for_timeout(250)
+    await page.click("#en-continue")
+    await page.wait_for_timeout(250)
+    await page.evaluate("window.__PAYSTACK_MODE='cancel'")
+    await page.click("#en-pay")
+    await page.wait_for_selector("#pay-check", timeout=8000)
+    check("pay: closing the window explains what to do", "closed" in await text(page, "#pay-state"))
+    ref = await page.get_attribute("#pay-check", "data-id")
+    await page.evaluate(f"window.__MOCKDB.paystack['{ref}']='success';window.__mockSave()")
+    # The page also re-checks by itself for a few seconds, so either path may confirm first.
+    try:
+        await page.click("#pay-check", timeout=2500)
+    except Exception:
+        pass
+    await page.wait_for_selector(".endone h2", timeout=8000)
+    check("pay: 'Check again' confirms a payment that cleared later", "You are enrolled" in await text(page, ".endone h2"))
+
+    # A declined payment
+    await page.evaluate("window.__PAYSTACK_MODE='error'")
+    await go(page, "dashboard")
+    await go(page, "enrol")
+    await page.click(".enopt[data-id=dv]")
+    await page.click("#en-next")
+    await page.wait_for_timeout(250)
+    await page.click("#en-continue")
+    await page.wait_for_timeout(250)
+    await page.click("#en-pay")
+    await page.wait_for_selector("#pay-error", timeout=8000)
+    check("pay: a payment window error is shown", "declined" in await text(page, "#pay-error"))
+    await page.evaluate("window.__PAYSTACK_MODE='success'")
+
+    # Account page
+    await go(page, "account")
+    await page.fill("input[name=full_name]", "Musa B. Ibrahim")
+    await page.click("#profile-save")
+    await page.wait_for_timeout(400)
+    d = await db(page)
+    check("account: the student can change their name", any(p["full_name"] == "Musa B. Ibrahim" for p in d["profiles"]))
+    check("account: payments are listed", await page.locator("main table tbody tr").count() >= 3)
+
+    # Log out and back in
+    await logout(page)
+    check("logout: back to the home page", (await page.evaluate("location.hash")) == "#home")
+    await go(page, "login")
+    await page.fill("#login-email", "musa@example.com")
+    await page.fill("#login-pass", "wrong-password")
+    await page.click("#login-submit")
+    await page.wait_for_timeout(400)
+    check("login: a wrong password is refused", "do not match" in await text(page, ".lform"))
+    await page.fill("#login-pass", "secret123")
+    await page.click("#login-submit")
+    await page.wait_for_timeout(500)
+    check("login: the student lands on the dashboard", (await page.evaluate("location.hash")) == "#dashboard")
+
+    # Forgot password
+    await logout(page)
+    await go(page, "login")
+    await page.click("#forgot-link")
+    await page.fill("#login-email", "musa@example.com")
+    await page.click("#forgot-submit")
+    await page.wait_for_timeout(400)
+    d = await db(page)
+    check("login: a reset link is requested", any(c[0] == "reset" and c[1] == "musa@example.com" for c in d["calls"]))
+
+    # A visitor whose email already has an account
+    await go(page, "enrol")
+    await page.click(".enopt[data-id=ml]")
+    await page.click("#en-next")
+    await page.wait_for_timeout(250)
+    await page.fill("#en-name", "Musa Ibrahim")
+    await page.fill("#en-email", "musa@example.com")
+    await page.fill("#en-phone", "08031112222")
+    await page.select_option("#en-who", "Worker")
+    await page.fill("#login-pass", "another123")
+    await page.click("#en-continue")
+    await page.wait_for_timeout(500)
+    check("enroll: an existing email is sent to log in", "already have an account" in await text(page, ".enform"))
+
+    # Sign-up page
+    await go(page, "signup")
+    await page.click("#signup-submit")
+    await page.wait_for_timeout(250)
+    check("sign-up: empty form is refused", await page.locator(".lform .ferr").count() >= 4)
+    await page.fill("#su-name", "Ngozi Eze")
+    await page.fill("#su-email", "ngozi@example.com")
+    await page.fill("#su-phone", "08035556666")
+    await page.select_option("#su-who", "Student")
+    await page.fill("#login-pass", "secret123")
+    await page.click("#signup-submit")
+    await page.wait_for_timeout(600)
+    check("sign-up: new account lands on the dashboard", "not enrolled" in await text(page, "main"))
+    await logout(page)
+
+    # Super admin
+    await go(page, "staff-login")
+    await page.fill("#login-email", "sam@tsc.test")
+    await page.fill("#login-pass", "password123")
+    await page.click("#login-submit")
+    await page.wait_for_timeout(900)
+    tabs = await page.locator("#tabs a").all_inner_texts()
+    check("super admin: sees all staff tabs", tabs == ["Overview", "Payments", "Students", "Courses", "Admins", "My account"], tabs)
+    ov = await text(page, "main")
+    check("super admin: overview counts students and fees", "2" in ov and "₦200,000" in ov, ov[:300])
+    await go(page, "teach-payments", 700)
+    check("super admin: payments list", await page.locator("main table tbody tr").count() >= 3)
+    await page.click("[data-act=r-pay-filter][data-id=paid]")
+    await page.wait_for_timeout(200)
+    check("super admin: payments filter", await page.locator("main table tbody tr").count() == 2)
+    await go(page, "teach-students", 700)
+    check("super admin: students list", await page.locator("main table tbody tr").count() == 2)
+    async with page.expect_download() as dl:
+        await page.click("#csv-btn")
+    download = await dl.value
+    check("super admin: students download as CSV", download.suggested_filename == "tsc-students.csv")
+    await go(page, "teach-courses", 700)
+    form = page.locator("form[data-form=r-course][data-id=da]")
+    await form.locator("input[name=fee]").fill("120000")
+    await form.locator("button").click()
+    await page.wait_for_timeout(500)
+    d = await db(page)
+    check("super admin: a fee change is saved", [c for c in d["courses"] if c["id"] == "da"][0]["fee_naira"] == 120000)
+    await go(page, "enrol")
+    check("super admin: the new fee shows on the enroll page", "₦120,000" in await text(page, ".enopt[data-id=da]"))
+    await go(page, "teach-admins", 700)
+    await page.fill("form[data-form=r-staff] input[name=email]", "ada@tsc.test")
+    await page.check("form[data-form=r-staff] input[value=da]")
+    await page.click("form[data-form=r-staff] button.btn.wide")
+    await page.wait_for_timeout(600)
+    check("super admin: can make someone an admin for a course", "Ada Obi" in await text(page, "main"))
+    await page.fill("form[data-form=r-staff] input[name=email]", "nobody@example.com")
+    await page.click("form[data-form=r-staff] button.btn.wide")
+    await page.wait_for_timeout(400)
+    check("super admin: unknown emails are explained", "No account uses that email" in await text(page, "#toast"))
+    await logout(page)
+
+    # Course admin
+    await go(page, "staff-login")
+    await page.fill("#login-email", "ada@tsc.test")
+    await page.fill("#login-pass", "password123")
+    await page.click("#login-submit")
+    await page.wait_for_timeout(900)
+    tabs = await page.locator("#tabs a").all_inner_texts()
+    check("admin: no Payments or Admins tab", tabs == ["Overview", "Students", "Courses", "My account"], tabs)
+    await go(page, "teach-students", 700)
+    rows = await page.locator("main table tbody tr").all_inner_texts()
+    check("admin: sees only students on their course", len(rows) == 1 and "Data Analysis" in rows[0], rows)
+    await go(page, "teach-courses", 700)
+    check("admin: sees only their course, read only", await page.locator("main .row").count() == 1 and await page.locator("form[data-form=r-course]").count() == 0)
+    await go(page, "teach-admins", 500)
+    check("admin: the Admins page is not reachable", (await page.evaluate("location.hash")) != "#teach-admins" or "Overview" in await text(page, "main h1"))
+    await logout(page)
+
+    # A logged-out visitor opening a portal page is asked to log in
+    await page.goto(BASE + "#dashboard")
+    await page.wait_for_timeout(800)
+    check("routing: a portal page asks logged-out visitors to log in", "Log in to your account" in await text(page, ".lform"))
+    check("live: no script errors", not errors, errors)
+    await page.context.close()
+
+    # Phone layout in live mode
+    page, errors = await new_page(browser, LIVE_CFG, width=390, mobile=True)
+    await page.goto(BASE + "#login")
+    await page.wait_for_timeout(600)
+    await page.fill("#login-email", "sam@tsc.test")
+    await page.fill("#login-pass", "password123")
+    await page.click("#login-submit")
+    await page.wait_for_timeout(900)
+    over = []
+    for h in ["teach-overview", "teach-payments", "teach-students", "teach-courses", "teach-admins", "account"]:
+        await go(page, h, 700)
+        w = await page.evaluate("document.documentElement.scrollWidth-innerWidth")
+        if w > 0:
+            over.append((h, w))
+    check("phone: staff pages fit the screen", not over, over)
+    check("phone: no script errors", not errors, errors)
+    await page.context.close()
+
+
+async def offline_tests(browser):
+    page, errors = await new_page(browser, LIVE_CFG, supabase_lib="blocked")
+    await page.goto(BASE + "#home")
+    await page.wait_for_timeout(600)
+    for h in ["login", "enrol", "staff-login"]:
+        await go(page, h)
+        body = await text(page, "main")
+        check(f"offline: #{h} explains the portal could not load (no demo data)", "could not load" in body and "Demo" not in body, body[:160])
+    check("offline: the footer has no demo wording", "Prototype" not in await text(page, "footer"))
+    await page.context.close()
+
+
+async def demo_tests(browser):
+    page, errors = await new_page(browser, DEMO_CFG, supabase_lib="real")
+    await page.goto(BASE + "#home")
+    await page.wait_for_timeout(600)
+    check("demo: footer says it is a prototype", "Prototype" in await text(page, "footer"))
+    await go(page, "login")
+    check("demo: login page shows the demo note", "Demo" in await text(page, ".lform"))
+    await page.click("#login-submit")
+    await page.wait_for_timeout(500)
+    check("demo: demo login opens the example dashboard", "Aisha" in await text(page, "main"))
+    check("demo: no script errors", not errors, errors)
+    await page.context.close()
+
+
+async def main():
+    server = subprocess.Popen([sys.executable, "-m", "http.server", str(PORT), "--bind", "127.0.0.1", "--directory", WEB],
+                              stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    time.sleep(1.2)
+    try:
+        async with async_playwright() as p:
+            browser = await p.chromium.launch(executable_path=CHROME, args=["--no-sandbox"]) if CHROME else await p.chromium.launch()
+            await live_tests(browser)
+            await offline_tests(browser)
+            await demo_tests(browser)
+            await browser.close()
+    finally:
+        server.terminate()
+    failed = [n for n, ok in results if not ok]
+    print(f"\n{len(results) - len(failed)} passed, {len(failed)} failed")
+    sys.exit(1 if failed else 0)
+
+
+asyncio.run(main())

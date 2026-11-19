@@ -1,0 +1,14 @@
+{
+  "name": "tsc-academy",
+  "private": true,
+  "type": "module",
+  "description": "The Software Chasers Academy website, student portal and payments",
+  "scripts": {
+    "test:db": "node supabase/tests/db.test.mjs",
+    "test:functions": "deno test supabase/tests/paystack.test.ts",
+    "test:site": "python3 tests/site_test.py"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.5.16"
+  }
+}
