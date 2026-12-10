@@ -54,6 +54,14 @@ The database records each payment once. A second message about the same payment 
 
 These rules live in the database, so they hold even if someone edits the website code in their browser.
 
+## Course content, waitlist and adding students
+
+- **Sessions.** Each course class has sessions (`lessons`). Students on the class see the list of sessions at once, each session's notes and files from its class day, and the answers and solution files from the day after (Lagos time). The database enforces this, not just the page.
+- **Files** live in the private storage bucket `course-files`, under `<course>/<cohort>/<session>/`. Students download them through links that last one hour.
+- **Course pack.** Staff → Content → Import a course pack. Choose the pack .zip (it holds `manifest.json` plus the files). Running it again updates what is there and makes no copies. Staff can also add or remove single files per session on the same page.
+- **Waitlist.** Courses with `enroll_status = 'waitlist'` show no price. Visitors leave their name, email and phone; staff see them under Waitlist and can download a CSV.
+- **Add a student.** Staff → Students → Add a student, for people who paid directly. It creates the account with a temporary password (shown once), records an offline payment and enrolls them in the open class. This is the `add-student` function.
+
 ## Going live
 
 1. Get Paystack to approve TSC as a Registered Business.

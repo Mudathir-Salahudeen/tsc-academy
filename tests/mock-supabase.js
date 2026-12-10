@@ -1,4 +1,5 @@
-/* A stand-in for supabase-js used by the browser tests. It keeps a small
+/* Test data: Data Analysis, UI/UX and Power BI are open so the tests can pay for more than one course; the rest are on the waitlist.
+   A stand-in for supabase-js used by the browser tests. It keeps a small
    database in sessionStorage and copies the security rules from the migration
    closely enough to test the pages. It is never loaded by the real site. */
 (function () {
@@ -10,15 +11,15 @@
       ["aml", "Azure Machine Learning", "cloud", "Intermediate", 3, 150000], ["air", "AI for Research", "research", "Beginner", 3, 150000],
       ["ml", "Machine Learning", "data", "Intermediate", 6, 150000], ["ds", "Data Science", "data", "Intermediate", 6, 150000],
       ["dev", "Software Development with AI", "software", "Beginner", 3, 150000], ["kids", "Programming for Kids", "kids", "Beginner", 3, 100000]]
-      .map(function (c, i) { return { id: c[0], name: c[1], school: c[2], level: c[3], months: c[4], fee_naira: c[5], is_active: true, sort: i + 1 }; });
+      .map(function (c, i) { return { id: c[0], name: c[1], school: c[2], level: c[3], months: c[4], fee_naira: c[5], is_active: true, sort: i + 1, enroll_status: ["da", "ux", "dv"].indexOf(c[0]) >= 0 ? "open" : "waitlist", length_label: c[0] === "da" ? "8 weeks" : null, schedule: c[0] === "da" ? "Mondays to Wednesdays, 11am to 1pm" : null }; });
     return {
       courses: courses,
-      cohorts: [{ id: "2027-01", name: "January 2027", starts_on: null, is_open: true }],
+      cohorts: [{ id: "2027-01", name: "January 2027", starts_on: null, is_open: false }, { id: "2026-12", name: "December 2026", starts_on: "2026-12-07", is_open: true }],
       users: [{ id: "u-sam", email: "sam@tsc.test", password: "password123" }, { id: "u-ada", email: "ada@tsc.test", password: "password123" }],
       profiles: [
         { id: "u-sam", email: "sam@tsc.test", full_name: "Mudathir Salahudeen", phone: "08030000000", learner_type: null, child_name: null, role: "super_admin" },
         { id: "u-ada", email: "ada@tsc.test", full_name: "Ada Obi", phone: "08030000001", learner_type: "Worker", child_name: null, role: "student" }],
-      payments: [], enrollments: [], course_staff: [], paystack: {}, seq: 1, calls: []
+      payments: [], enrollments: [], course_staff: [], lessons: [], lesson_content: [], lesson_answers: [], lesson_files: [], waitlist: [], objects: {}, paystack: {}, seq: 1, calls: []
     };
   }
   var DB = load() || seed();
@@ -37,13 +38,29 @@
     if (table === "cohorts") return true;
     if (!p) return false;
     if (r === "super_admin") return true;
+    if (table === "lessons") return isAdminOf(row.course_id) || enrolled(row.course_id, row.cohort_id);
+    if (table === "lesson_content" || table === "lesson_answers") { var st = lessonState(row.lesson_id); return st === "staff" || st === "after" || (table === "lesson_content" && st === "open"); }
+    if (table === "lesson_files") return canReadFile(row);
+    if (table === "waitlist") return isAdminOf(row.course_id);
     if (table === "profiles") return row.id === p.id || (r === "admin" && DB.enrollments.some(function (e) { return e.user_id === row.id && staffCourses().indexOf(e.course_id) >= 0; }));
     if (table === "payments") return row.user_id === p.id;
     if (table === "enrollments") return row.user_id === p.id || (r === "admin" && staffCourses().indexOf(row.course_id) >= 0);
     if (table === "course_staff") return row.user_id === p.id;
     return false;
   }
+  function today() { return new Date().toLocaleDateString("en-CA", { timeZone: "Africa/Lagos" }); }
+  function isAdminOf(cid) { return role() === "super_admin" || (role() === "admin" && staffCourses().indexOf(cid) >= 0); }
+  function enrolled(cid, coh) { var p = me(); return !!p && DB.enrollments.some(function (e) { return e.user_id === p.id && e.course_id === cid && e.cohort_id === coh && e.status === "active"; }); }
+  function lessonState(id) { var l = DB.lessons.filter(function (x) { return x.id === id; })[0]; if (!l) return "none";
+    if (isAdminOf(l.course_id)) return "staff"; if (!enrolled(l.course_id, l.cohort_id)) return "none";
+    return l.class_date < today() ? "after" : l.class_date === today() ? "open" : "locked"; }
+  function canReadFile(f) { if (isAdminOf(f.course_id)) return true; if (f.audience === "staff" || !enrolled(f.course_id, f.cohort_id)) return false;
+    if (!f.lesson_id) return true; var st = lessonState(f.lesson_id); return f.audience === "after" ? st === "after" : st === "open" || st === "after"; }
+  window.__mockToday = today;
   function canWrite(table, row) {
+    if (["lessons", "lesson_files"].indexOf(table) >= 0) return isAdminOf(row.course_id);
+    if (["lesson_content", "lesson_answers"].indexOf(table) >= 0) return lessonState(row.lesson_id) === "staff";
+    if (table === "waitlist") return role() === "super_admin";
     var p = me();
     if (table === "profiles") return p && row.id === p.id;
     if (["courses", "cohorts", "course_staff", "enrollments"].indexOf(table) >= 0) return role() === "super_admin";
@@ -66,10 +83,35 @@
   Q.prototype.limit = function (n) { this.lim = n; return this; };
   Q.prototype.maybeSingle = function () { this.single = true; return this; };
   Q.prototype.update = function (obj) { this.mode = "update"; this.patch = obj; return this; };
+  Q.prototype.insert = function (rows) { this.mode = "insert"; this.rows = [].concat(rows); return this; };
+  Q.prototype.upsert = function (rows, o) { this.mode = "upsert"; this.rows = [].concat(rows); this.conflict = ((o && o.onConflict) || "id").split(","); return this; };
+  Q.prototype.delete = function () { this.mode = "delete"; return this; };
+  Q.prototype.is = function (k, v) { this.f.push(function (r) { return r[k] === v || (v === null && r[k] == null); }); return this; };
   Q.prototype.then = function (res, rej) { var self = this; return new Promise(function (r) { setTimeout(function () { r(self.run()); }, 5); }).then(res, rej); };
   Q.prototype.run = function () {
     var t = this.t, self = this, rows = DB[t] || [];
     var hit = rows.filter(function (r) { return self.f.every(function (fn) { return fn(r); }); });
+    if (this.mode === "insert" || this.mode === "upsert") {
+      var out = [];
+      for (var i = 0; i < this.rows.length; i++) {
+        var row = Object.assign({}, this.rows[i]);
+        if (t === "waitlist") {
+          if (DB.waitlist.some(function (w) { return w.course_id === row.course_id && w.email.toLowerCase() === row.email.toLowerCase(); }))
+            return { data: null, error: { message: "duplicate key value violates unique constraint \"waitlist_once\"", code: "23505" } };
+          row.id = "w" + (DB.seq++); row.created_at = new Date().toISOString(); DB.waitlist.push(row); out.push(row); continue;
+        }
+        if (!canWrite(t, row)) return { data: null, error: { message: "new row violates row-level security policy for table \"" + t + "\"" } };
+        var keys = this.conflict || ["id"], ex = this.mode === "upsert" ? rows.filter(function (r) { return keys.every(function (k) { return r[k] === row[k]; }); })[0] : null;
+        if (ex) { Object.assign(ex, row); out.push(ex); }
+        else { if (!row.id && t !== "lesson_content" && t !== "lesson_answers") row.id = t.slice(0, 2) + (DB.seq++); row.created_at = row.created_at || new Date().toISOString(); (DB[t] = DB[t] || []).push(row); out.push(row); }
+      }
+      save(); return { data: this.ret ? out : null, error: null };
+    }
+    if (this.mode === "delete") {
+      var gone = hit.filter(function (r) { return visible(t, r) && canWrite(t, r); });
+      DB[t] = rows.filter(function (r) { return gone.indexOf(r) < 0; }); save();
+      return { data: null, error: null };
+    }
     if (this.mode === "update") {
       if (t === "profiles" && ("role" in this.patch || "email" in this.patch)) return { data: null, error: { message: "permission denied for table profiles" } };
       var changed = [];
@@ -142,6 +184,19 @@
       }
     },
     from: function (t) { return new Q(t); },
+    storage: { from: function (bucket) { return {
+      upload: function (path, blob, o) {
+        if (!isAdminOf(path.split("/")[0])) return Promise.resolve({ data: null, error: { message: "new row violates row-level security policy" } });
+        if (DB.objects[path] && !(o && o.upsert)) return Promise.resolve({ data: null, error: { message: "The resource already exists" } });
+        DB.objects[path] = blob && blob.size || 0; save(); return Promise.resolve({ data: { path: path }, error: null });
+      },
+      createSignedUrl: function (path, secs, o) {
+        var f = DB.lesson_files.filter(function (x) { return x.path === path; })[0];
+        if (!(path in DB.objects) || !(isAdminOf(path.split("/")[0]) || (f && canReadFile(f)))) return Promise.resolve({ data: null, error: { message: "Object not found" } });
+        DB.calls.push(["signed", path]); save(); return Promise.resolve({ data: { signedUrl: "data:text/plain,mock-file" }, error: null });
+      },
+      remove: function (paths) { paths.forEach(function (x) { if (isAdminOf(x.split("/")[0])) delete DB.objects[x]; }); save(); return Promise.resolve({ data: [], error: null }); }
+    }; } },
     rpc: function (fn, args) {
       var p = me();
       if (fn !== "set_staff") return Promise.resolve({ data: null, error: { message: "unknown function" } });
@@ -175,6 +230,19 @@
               var pay = DB.payments.filter(function (x) { return x.reference === body.reference; })[0];
               if (!pay || (pay.user_id !== p.id && p.role !== "super_admin")) return res(fail(404, { error: "We could not find that payment." }));
               return res({ data: { status: settle(body.reference) }, error: null });
+            }
+            if (name === "add-student") {
+              if (p.role !== "super_admin") return res(fail(403, { error: "Only the super admin or an admin of this course can add students." }));
+              var email = String(body.email || "").trim().toLowerCase(), coh = DB.cohorts.filter(function (x) { return x.is_open; })[0];
+              var prof = DB.profiles.filter(function (x) { return x.email === email; })[0], created = false, pw = null;
+              if (!prof) { var nid = "u-" + (DB.seq++); pw = "Tmp" + nid + "xyz"; DB.users.push({ id: nid, email: email, password: pw });
+                prof = { id: nid, email: email, full_name: body.full_name, phone: body.phone, learner_type: "Student", child_name: null, role: "student" }; DB.profiles.push(prof); created = true; }
+              if (DB.enrollments.some(function (e) { return e.user_id === prof.id && e.course_id === body.course_id && e.cohort_id === coh.id; }))
+                return res(fail(409, { error: prof.full_name + " is already on this course.", enrolled: true }));
+              var refx = null;
+              if (body.amount_naira > 0) { refx = "TSC-OFF-" + (DB.seq++); DB.payments.push({ reference: refx, user_id: prof.id, email: email, course_id: body.course_id, cohort_id: coh.id, amount_kobo: body.amount_naira * 100, currency: "NGN", status: "paid", channel: "offline", paid_at: new Date().toISOString(), note: "Paid outside the website.", created_at: new Date().toISOString() }); }
+              DB.enrollments.push({ id: "e" + (DB.seq++), user_id: prof.id, course_id: body.course_id, cohort_id: coh.id, status: "active", payment_reference: refx, created_at: new Date().toISOString() });
+              save(); return res({ data: { created: created, password: pw, email: email, full_name: prof.full_name, course: "Data Analysis", cohort: coh.name }, error: null });
             }
             res(fail(404, { error: "No such function" }));
           }, 30);

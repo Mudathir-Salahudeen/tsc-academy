@@ -20,11 +20,14 @@ Deno.serve(async (req) => {
 
     const { data: course } = await admin
       .from("courses")
-      .select("id, name, fee_naira, is_active")
+      .select("id, name, fee_naira, is_active, enroll_status")
       .eq("id", courseId)
       .maybeSingle();
     if (!course || !course.is_active) {
       return json(req, { error: "This course is not open for enrollment right now." }, 400);
+    }
+    if (course.enroll_status === "waitlist") {
+      return json(req, { error: "This course is not open yet. Join the waitlist on the course page." }, 400);
     }
 
     const { data: cohort } = await admin

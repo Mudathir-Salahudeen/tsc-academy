@@ -700,6 +700,30 @@ td .sub,.rcourse .sub{font-size:12.5px;color:var(--muted)}
 td code,.endone code,.row code{font-size:12px;word-break:break-all}
 form.rcourse{align-items:end;padding:16px}
 .cbox label{display:flex;gap:8px;align-items:center;padding:4px 0}
+.nextcls{display:flex;gap:14px;align-items:center;text-decoration:none;color:inherit;padding:10px 12px;border-radius:14px;background:var(--tint)}
+.nextcls .grow{display:flex;flex-direction:column;gap:2px;min-width:0}
+.dtile{display:flex;flex-direction:column;align-items:center;justify-content:center;width:54px;height:54px;border-radius:12px;background:var(--surface);border:1px solid var(--line);flex:none}
+.dtile b{font:800 20px var(--display);line-height:1}.dtile span{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.snum{display:inline-flex;align-items:center;justify-content:center;min-width:32px;height:32px;border-radius:50%;background:var(--tint);font-weight:700;font-variant-numeric:tabular-nums;flex:none}
+.lrow{display:flex;gap:12px;align-items:center;text-decoration:none;color:inherit}
+.lrow .grow,.frow .grow,.sess summary .grow{display:flex;flex-direction:column;gap:2px;min-width:0}
+a.lrow:hover b{text-decoration:underline}
+.lrow.locked{opacity:.62}
+.lsec h2{margin-bottom:10px}
+.llist{margin:0;padding-left:22px;display:grid;gap:7px;line-height:1.5}
+.lstory{font-size:16px;line-height:1.6}
+.lkq{margin-top:12px;padding:12px 14px;border-left:4px solid var(--primary);background:var(--tint);border-radius:0 12px 12px 0;display:flex;flex-direction:column;gap:3px}
+.lnav{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.frow{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.fkind{font-size:12px;font-weight:700;padding:3px 8px;border-radius:999px;background:var(--tint);white-space:nowrap}
+.fkind.k-solution,.fkind.k-staff{background:#FDF0DC;color:#8A5A12}
+.fkind.k-dataset{background:#E3F4EE;color:#17694F}
+.upform{margin-top:10px;padding:14px;border:1px dashed var(--line);border-radius:12px}
+.sess summary{display:flex;gap:12px;align-items:center;cursor:pointer}
+.cred{display:grid;gap:8px;padding:12px 14px;background:var(--tint);border-radius:12px;margin:10px 0}
+.cred div{display:flex;flex-direction:column}
+.cred code{font-size:16px;letter-spacing:.05em}
+@media (max-width:760px){.frow .btn{width:100%}.lkq{font-size:15px}}
 </style>
 </head>
 <body>
@@ -866,6 +890,7 @@ var TABS={student:[["dashboard","Dashboard"],["courses","My Courses"],["assignme
 function tabsFor(){if(REAL)return rTabs();if(S.role==="teacher"){var t=TABS.teacher.slice();if(isSuper())t.push(["teach-admins","Admins"]);return t;}return TABS.student;}
 function current(){var h=(location.hash||"").slice(1),list=S.auth?tabsFor():[["home"],["login"],["enrol"],["tutor"],["catalog"],["products"],["staff-login"]];if(REAL){var rr=rRoute(h);if(rr)return rr;}
   if(!S.auth&&h.indexOf("course-")===0&&course(h.slice(7)))return h;
+  if(h.indexOf("waitlist-")===0&&course(h.slice(9)))return h;
   if(S.auth&&S.role==="student"&&(h==="account"||h==="enrol"))return h;
   return list.some(function(t){return t[0]===h;})?h:list[0][0];}
 
@@ -1186,7 +1211,13 @@ document.addEventListener("pointermove",function(e){
   pmx=e.clientX/window.innerWidth-.5;pmy=Math.max(-.5,Math.min(.5,e.clientY/window.innerHeight-.5));applyPx();
   if(e.pointerType==="touch")return;
 });
-var COHORT="January 2027";
+var COHORT="January 2027",COHORT_LINE=null;
+/* A course can be open for enrollment or on a waitlist (no price shown). */
+function lenTxt(c){return c.len||c.months+" months";}
+function schedTxt(c){return c.sched||"Saturdays and Sundays";}
+function feeTxt(c){return c.wait?"Waitlist":naira(c.fee);}
+function openCourses(){var o=S.courses.filter(function(c){return !c.wait;});return o.length?o:S.courses;}
+function joinBtn(c,cls,label){return c.wait?'<button class="'+cls+'" data-act="wait-for" data-id="'+c.id+'">Join the waitlist</button>':'<button class="'+cls+'" data-act="enrol-for" data-id="'+c.id+'">'+label+'</button>';}
 var WHOICO=[
  '<svg viewBox="0 0 22 22"><path d="M2 9l9-4.5L20 9l-9 4.5z" fill="#fff"/><path d="M6 12v3.5c1.4 1.4 3.1 2 5 2s3.6-.6 5-2V12l-5 2.5z" fill="#fff" opacity=".8"/></svg>',
  '<svg viewBox="0 0 22 22" fill="none" stroke="#fff" stroke-width="1.7"><rect x="3" y="7" width="16" height="11" rx="2"/><path d="M8 7V5.5A1.5 1.5 0 019.5 4h3A1.5 1.5 0 0114 5.5V7M3 12h16"/></svg>',
@@ -1204,8 +1235,8 @@ function vHome(){
     ["Attend on weekends","Join live classes on Saturday and Sunday. Watch recorded lessons in between."],
     ["Do the work","Submit assignments on the portal and get marks and feedback."],
     ["Get certified","Pass your assessments and download your certificate."]];
-  var fees=S.courses.map(function(c){return c.fee;}),lo=Math.min.apply(null,fees),hi=Math.max.apply(null,fees);
-  return '<section class="band tintband glow"><div class="in lhero"><div class="txt"><span class="pill" style="background:var(--surface)">Next cohort starts '+COHORT+'</span><h1>Learn data, AI, software and design with a tutor beside you</h1>'+
+  var fees=openCourses().map(function(c){return c.fee;}),lo=Math.min.apply(null,fees),hi=Math.max.apply(null,fees);
+  return '<section class="band tintband glow"><div class="in lhero"><div class="txt"><span class="pill" style="background:var(--surface)">'+(COHORT_LINE||"Next cohort starts "+COHORT)+'</span><h1>Learn data, AI, software and design with a tutor beside you</h1>'+
    '<p>Learning here is personal. Your tutor teaches you live every weekend, follows your progress and gives you feedback on your own work. For students, workers, and postgraduate and PhD researchers.</p>'+
    '<div style="display:flex;gap:10px;flex-wrap:wrap"><a class="btn big" id="enrol-hero" href="#enrol">Join the '+COHORT.split(" ")[0]+' cohort</a><a class="btn line big" id="tutor-more" href="#tutor">Get to know me</a></div>'+
    '<div class="chips"><span>Live with your tutor</span><span>Saturdays and Sundays</span><span>From '+naira(lo)+'</span></div></div><div class="vwrap" id="home-tutor"><video id="welcome-video" controls playsinline preload="metadata" poster="welcome-poster.jpg" src="welcome.mp4" aria-label="Video from your tutor, '+esc(S.teacher.name)+'"></video><button type="button" class="vplay" id="welcome-play" data-act="play-welcome" aria-label="Play the video from your tutor"><svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg></button></div></div></section>'+
@@ -1215,7 +1246,7 @@ function vHome(){
    '<section class="band bgband" id="home-how"><div class="in"><h2>How it works</h2><ol class="steps">'+steps.map(function(x,i){return '<li class="card tilt"><span class="n">'+(i+1)+'</span><h3>'+x[0]+'</h3><p class="note" style="font-size:14px">'+x[1]+'</p></li>';}).join("")+'</ol></div></section>'+
    '<section class="band" id="home-products"><div class="in"><div><h2>Products we have built</h2><p class="note" style="font-size:15px">We build software as well as teaching it.</p></div><div class="clist" style="border-top:1px solid var(--line)">'+
    PRODUCTS.map(function(p,k){return '<a class="crow" href="#products" style="--c:'+p.color+'"><span class="cnum">0'+(k+1)+'</span><span class="cmain"><span class="cname">'+p.name+'</span><span class="ctag">'+p.tag+'</span></span><span class="cmeta"><span>Product</span><span>Built by The Software Chasers</span></span><span class="cfee"></span><span class="cgo" aria-hidden="true">&rarr;</span></a>';}).join("")+'</div></div></section>'+
-   '<section class="band cta glow"><div class="in"><div><h2>Join the '+COHORT+' cohort</h2><p>Programmes run for 3 or 6 months. Fees range from '+naira(lo)+' to '+naira(hi)+'.</p></div><a class="btn big inv" id="enrol-cta" href="#enrol">Enroll now</a></div></section>';
+   '<section class="band cta glow"><div class="in"><div><h2>Join the '+COHORT+' cohort</h2><p>'+(lo===hi?'Course fee: '+naira(lo)+'.':'Programmes run for 3 or 6 months. Fees range from '+naira(lo)+' to '+naira(hi)+'.')+'</p></div><a class="btn big inv" id="enrol-cta" href="#enrol">Enroll now</a></div></section>';
 }
 var TUTOR={
   role:"Data engineer and tutor. Co-founder, The Software Chasers",
@@ -1275,12 +1306,12 @@ var GROUPS=[["data","Data and AI","Work with data, from spreadsheets to models t
   ["design","Design","Design products people find easy to use."],
   ["kids","Kids","A first step into coding for children."]];
 var INFO={
- da:{g:"data",level:"Beginner",tag:"Turn raw numbers into clear answers with Excel, SQL and Power BI.",
-  learn:["Clean and organise messy data in spreadsheets","Write SQL queries that pull answers from a database","Build charts that each answer one question","Build an interactive Power BI report","Present findings to people who are not technical"],
-  mods:[["Spreadsheets and data cleaning",["Formulas, lookups and pivot tables","Fixing dates, duplicates and blanks","Describing data with simple statistics"]],
-        ["SQL",["SELECT, WHERE and sorting","Joins and grouping","Answering business questions with queries"]],
-        ["Power BI and final project",["Data models and measures","Report design","Final project and presentation"]]],
-  tools:["Excel","SQL","Power BI"],project:"Analyse a real dataset and present your report to the class.",pre:"A laptop and basic computer skills. No coding needed."},
+ da:{g:"data",level:"Beginner",tag:"Turn raw data into clear answers and professional visuals with Excel, Power BI and Python.",
+  learn:["Structure, clean and check raw data in Excel","Answer business questions with formulas, lookups and PivotTables","Automate data preparation with Power Query","Build data models, DAX measures and interactive Power BI reports","Load, clean and chart data with Python and pandas","Finish with three projects for your portfolio"],
+  mods:[["Excel for data analysis",["Excel Tables, sorting, filtering and data cleaning","IF, SUMIFS, COUNTIFS, XLOOKUP and INDEX/MATCH","PivotTables, statistics and Power Query","Charts and an interactive Excel dashboard","Project 1: an Excel analysis you present to the class"],"Weeks 1 to 3"],
+        ["Power BI",["Getting data from Excel, CSV, folders and databases","Power Query transformations and a star-schema model","DAX measures and time intelligence","Visuals, slicers, drill-through and report design","Publishing, refresh and row-level security","Project 2: a published, multi-page Power BI report"],"Weeks 4 to 6"],
+        ["Python and final project",["Python basics in Jupyter or Google Colab","Cleaning and summarising data with pandas","Charts with matplotlib and seaborn","Project 3: a final project with Python and a dashboard, then graduation"],"Weeks 7 and 8"]],
+  tools:["Excel","Power BI","Python"],project:"Three projects you present to the class: an Excel dashboard, a published Power BI report and a final project that joins Python and a dashboard.",pre:"A laptop with Excel 2019 or Microsoft 365. Power BI Desktop is free and runs on Windows. No data experience needed."},
  dv:{g:"data",level:"Beginner",tag:"Turn data into clear, interactive Power BI reports and dashboards.",
   learn:["Choose the right chart for each question","Connect and shape data with Power Query","Build a data model with relationships","Write DAX measures for totals, ratios and trends","Design and publish a dashboard people can use"],
   mods:[["Charts and Power BI basics",["What makes a chart clear","Loading data into Power BI","Your first report"]],
@@ -1348,19 +1379,19 @@ var INFO={
 function info(c){return INFO[c.id]||c.meta||{g:"data",level:"Beginner",tag:"",learn:[],mods:[],tools:[],project:"",pre:""};}
 function catCard(c){var n=info(c);
   return '<article class="card ccard tilt" data-search="'+esc((c.name+" "+n.tag+" "+n.tools.join(" ")+" "+n.level+" "+n.learn.join(" ")).toLowerCase())+'">'+ico(c)+'<h3 style="font-size:18px">'+esc(c.name)+'</h3><p class="note" style="font-size:14px">'+n.tag+'</p>'+
-   '<div class="meta"><span class="pill">'+n.level+'</span><span class="pill">'+c.months+' months</span><span class="pill">'+naira(c.fee)+'</span></div>'+
+   '<div class="meta"><span class="pill">'+n.level+'</span><span class="pill">'+lenTxt(c)+'</span><span class="pill'+(c.wait?' warn':'')+'">'+feeTxt(c)+'</span></div>'+
    '<ul class="ticks small">'+n.learn.slice(0,3).map(function(x){return '<li>'+x+'</li>';}).join("")+'</ul>'+
-   '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:auto"><a class="btn small" href="#course-'+c.id+'">View course</a><button class="btn ghost small" data-act="enrol-for" data-id="'+c.id+'">Enroll</button></div></article>';}
+   '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:auto"><a class="btn small" href="#course-'+c.id+'">View course</a>'+joinBtn(c,"btn ghost small","Enroll")+'</div></article>';}
 
 function exList(){var f=ui.hcat||"all";return S.courses.filter(function(c){return f==="all"||info(c).g===f;});}
 function exPanel(c){var n=info(c),g=GROUPS.filter(function(x){return x[0]===n.g;})[0];
   return '<div class="exin" style="--c:'+c.color+'"><div class="exbg">'+(ICON[c.id]||"")+'</div>'+
    '<div style="display:flex;gap:14px;align-items:center">'+ico(c).replace('class="ico"','class="ico xl"')+'<div><span class="note" style="font-weight:600">'+g[1]+'</span><h3 style="font-size:24px">'+esc(c.name)+'</h3></div></div>'+
    '<p style="font-size:16px;max-width:52ch">'+n.tag+'</p>'+
-   '<div class="exstats"><div><b>'+c.months+' months</b><span>Length</span></div><div><b>'+n.level+'</b><span>Level</span></div><div><b>'+naira(c.fee)+'</b><span>Fee</span></div><div><b>'+n.mods.length+' modules</b><span>Outline</span></div></div>'+
+   '<div class="exstats"><div><b>'+lenTxt(c)+'</b><span>Length</span></div><div><b>'+n.level+'</b><span>Level</span></div><div><b>'+(c.wait?'Not open yet':naira(c.fee))+'</b><span>'+(c.wait?'Enrollment':'Fee')+'</span></div><div><b>'+n.mods.length+' modules</b><span>Outline</span></div></div>'+
    '<ul class="ticks">'+n.learn.slice(0,4).map(function(x){return '<li>'+x+'</li>';}).join("")+'</ul>'+
    '<div class="meta" style="display:flex;gap:6px;flex-wrap:wrap">'+n.tools.map(function(t){return '<span class="pill" style="background:var(--surface)">'+t+'</span>';}).join("")+'</div>'+
-   '<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:auto"><a class="btn" href="#course-'+c.id+'">View full course</a><button class="btn line" data-act="enrol-for" data-id="'+c.id+'">Enroll</button></div></div>';}
+   '<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:auto"><a class="btn" href="#course-'+c.id+'">View full course</a>'+joinBtn(c,"btn line","Enroll")+'</div></div>';}
 var FEATURED=["da","air","dv","dev","de","ux"];
 function explorer(){
   var f=ui.hcat||"all",list=f==="all"?FEATURED.map(course).filter(Boolean):exList().slice(0,6);
@@ -1368,8 +1399,8 @@ function explorer(){
    '<div class="clist">'+list.map(function(c,k){var n=info(c),g=GROUPS.filter(function(x){return x[0]===n.g;})[0];
      return '<a class="crow" href="#course-'+c.id+'" style="--c:'+c.color+'"><span class="cnum">'+(k<9?"0":"")+(k+1)+'</span>'+
       '<span class="cmain"><span class="cname">'+esc(c.name)+'</span><span class="ctag">'+n.tag+'</span></span>'+
-      '<span class="cmeta"><span>'+g[1]+'</span><span>'+n.level+', '+c.months+' months</span></span>'+
-      '<span class="cfee">'+naira(c.fee)+'</span><span class="cgo" aria-hidden="true">&rarr;</span></a>';}).join("")+'</div>'+
+      '<span class="cmeta"><span>'+g[1]+'</span><span>'+n.level+', '+lenTxt(c)+'</span></span>'+
+      '<span class="cfee">'+feeTxt(c)+'</span><span class="cgo" aria-hidden="true">&rarr;</span></a>';}).join("")+'</div>'+
    '<a class="callink" id="all-courses-2" href="#catalog">See all '+S.courses.length+' courses &rarr;</a></div>';
 }
 function setPick(id){
@@ -1398,23 +1429,40 @@ function vCatalog(){
      return '<section class="band catsec'+(i%2?" bgband":"")+'"><div class="in"><div><h2>'+g[1]+'</h2><p class="note" style="font-size:15px">'+g[2]+' '+list.length+' course'+(list.length===1?"":"s")+'.</p></div><div class="cards wide">'+list.map(catCard).join("")+'</div></div></section>';}).join("")+
    '<section class="band cta glow"><div class="in"><div><h2>Not sure which course fits?</h2><p>Start with a Beginner course. None of them needs coding experience.</p></div><a class="btn big inv" href="#enrol">Enroll now</a></div></section>';
 }
+function vWaitlist(id){
+  var c=course(id),w=ui.wl&&ui.wl.id===id?ui.wl:(ui.wl={id:id,name:S.auth?S.student.name:"",email:"",phone:"",note:"",err:{}});
+  var f=function(k,label,type,ph,extra){return '<label class="fld">'+label+'<input type="'+type+'" id="wl-'+k+'" name="'+k+'" value="'+esc(w[k]||"")+'" placeholder="'+ph+'"'+(extra||"")+(w.err[k]?' aria-invalid="true" class="bad"':'')+'>'+(w.err[k]?'<span class="ferr">'+w.err[k]+'</span>':'')+'</label>';};
+  var body=w.done?'<h2 style="font-size:24px">You are on the list</h2><p>We will tell you at <b>'+esc(w.email)+'</b> when <b>'+esc(c.name)+'</b> opens.</p><div style="display:flex;gap:10px;flex-wrap:wrap"><a class="btn" href="#catalog">See other courses</a><a class="btn line" href="#home">Back to home</a></div>':
+    '<h2 style="font-size:24px">Join the waitlist</h2><p class="note">'+esc(c.name)+' is not open yet. Leave your details and we will tell you when it opens. There is nothing to pay now.</p>'+
+    (w.err.form?'<p class="ferr" role="alert">'+esc(w.err.form)+'</p>':'')+
+    '<form data-form="waitlist" data-id="'+c.id+'" novalidate>'+f("name","Full name","text","Your full name",' autocomplete="name"')+f("email","Email address","email","you@example.com",' autocomplete="email" inputmode="email"')+
+    f("phone","Phone number (WhatsApp)","text","0803 000 0000",' autocomplete="tel" inputmode="tel"')+
+    '<label class="fld">Anything we should know? (optional)<textarea id="wl-note" name="note" rows="3" placeholder="For example, the days that suit you">'+esc(w.note||"")+'</textarea></label>'+
+    '<button class="btn big" id="wl-submit" style="width:100%"'+(w.busy?" disabled":"")+'>'+(w.busy?"Saving…":"Join the waitlist")+'</button></form>';
+  return '<section class="band"><div class="in"><a class="flink" href="#course-'+c.id+'" style="font-weight:600">&larr; '+esc(c.name)+'</a><div class="lwrap" style="margin-top:14px"><div class="lside"><span class="eyebrow" style="color:#fff;opacity:.85">Waitlist</span><h1>'+esc(c.name)+'</h1><p>'+info(c).tag+'</p></div><div class="lform">'+body+'</div></div></div></section>';}
+function wlCheck(f){var w=ui.wl,er={},v=function(n){return f.elements[n]?String(f.elements[n].value).trim():"";};
+  w.name=v("name");w.email=v("email");w.phone=v("phone");w.note=v("note");
+  if(w.name.split(/\s+/).length<2)er.name="Enter your first and last name.";
+  if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(w.email))er.email="Enter a valid email address.";
+  if(w.phone.replace(/\D/g,"").length<10)er.phone="Enter a phone number with at least 10 digits.";
+  w.err=er;return !Object.keys(er).length;}
 function vCourseInfo(id){
   var c=course(id),n=info(c),g=GROUPS.filter(function(x){return x[0]===n.g;})[0];
   return '<section class="band tintband"><div class="in"><a class="flink" href="#catalog" style="font-weight:600">&larr; All courses</a><div class="chero"><div class="col" style="gap:14px">'+
    '<div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap">'+ico(c).replace('class="ico"','class="ico xl"')+'<div style="flex:1;min-width:200px"><span class="note" style="font-weight:600">'+g[1]+'</span><h1 style="font-size:clamp(26px,3.4vw,38px)">'+esc(c.name)+'</h1></div></div>'+
    '<p style="max-width:52ch;font-size:17px">'+n.tag+'</p>'+
-   '<div class="meta" style="display:flex;gap:8px;flex-wrap:wrap">'+[n.level,c.months+" months","Saturdays and Sundays","Live online","Certificate"].map(function(t){return '<span class="pill" style="background:var(--surface)">'+t+'</span>';}).join("")+'</div>'+
-   '<div><button class="btn big" data-act="enrol-for" data-id="'+c.id+'">Enroll in this course</button></div></div>'+
+   '<div class="meta" style="display:flex;gap:8px;flex-wrap:wrap">'+[n.level,lenTxt(c),schedTxt(c),"Live online","Certificate"].map(function(t){return '<span class="pill" style="background:var(--surface)">'+t+'</span>';}).join("")+'</div>'+
+   '<div>'+joinBtn(c,"btn big","Enroll in this course")+'</div></div>'+
    (DEMO[c.id]?'<figure class="demo"><div class="dbar"><i></i><i></i><i></i><span>'+DEMO[c.id][0]+'</span><b>Live demo</b><button type="button" class="vbtn" id="voice-btn" data-act="voice" data-id="'+c.id+'" aria-pressed="false"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M2 6h2.5L8 3v10L4.5 10H2z" fill="currentColor"/><path class="w1" d="M10.5 5.5a3.5 3.5 0 010 5M12.5 3.5a6.3 6.3 0 010 9" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><path class="x1" d="M10.5 6l4 4M14.5 6l-4 4" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg><span>Unmute</span></button></div><div class="dstage"><canvas id="demo" data-act="voice" data-id="'+c.id+'" role="img" aria-label="Animated demo of the kind of work done in '+esc(c.name)+'"></canvas><button type="button" class="vcall" id="voice-call" data-act="voice" data-id="'+c.id+'"><svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path d="M2 6h2.5L8 3v10L4.5 10H2z" fill="currentColor"/><path d="M10.5 5.5a3.5 3.5 0 010 5M12.5 3.5a6.3 6.3 0 010 9" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>Tap to hear this explained</button></div><figcaption><span class="wave" id="demo-wave" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span id="demo-cap" aria-live="polite">Sound is off. Tap the demo to hear it explained.</span></figcaption></figure>':'')+
    '</div></div></section>'+
    '<section class="band"><div class="in cgrid"><div class="col" style="gap:28px">'+
    '<div><h2 style="margin-bottom:12px">What you will learn</h2><ul class="ticks">'+n.learn.map(function(x){return '<li>'+x+'</li>';}).join("")+'</ul></div>'+
-   '<div><h2 style="margin-bottom:12px">Course outline</h2><div class="rows">'+n.mods.map(function(m,i){return '<details class="mod"'+(i===0?" open":"")+'><summary><span class="n">'+(i+1)+'</span><span><b>'+m[0]+'</b><span class="note" style="display:block">Month '+(i+1)+'</span></span></summary><ul>'+m[1].map(function(t){return '<li>'+t+'</li>';}).join("")+'</ul></details>';}).join("")+'</div></div>'+
+   '<div><h2 style="margin-bottom:12px">Course outline</h2><div class="rows">'+n.mods.map(function(m,i){return '<details class="mod"'+(i===0?" open":"")+'><summary><span class="n">'+(i+1)+'</span><span><b>'+m[0]+'</b><span class="note" style="display:block">'+(m[2]||"Month "+(i+1))+'</span></span></summary><ul>'+m[1].map(function(t){return '<li>'+t+'</li>';}).join("")+'</ul></details>';}).join("")+'</div></div>'+
    '<div class="card" style="background:var(--tint);border:0"><h3 style="margin-bottom:6px">Final project</h3><p>'+n.project+'</p></div></div>'+
-   '<aside class="card side"><div><span class="note">Course fee</span><div class="big">'+naira(c.fee)+'</div></div>'+
-   '<dl><dt>Length</dt><dd>'+c.months+' months</dd><dt>Classes</dt><dd>Saturdays and Sundays, live online</dd><dt>Next cohort</dt><dd>'+COHORT+'</dd><dt>Level</dt><dd>'+n.level+'</dd><dt>What you need</dt><dd>'+n.pre+'</dd></dl>'+
+   (c.wait?'<aside class="card side"><div><span class="note">Enrollment</span><div class="big" style="font-size:22px">Not open yet</div><p class="note" style="margin-top:6px">Join the waitlist and we will tell you when this course opens.</p></div>':'<aside class="card side"><div><span class="note">Course fee</span><div class="big">'+naira(c.fee)+'</div></div>')+
+   '<dl><dt>Length</dt><dd>'+lenTxt(c)+'</dd><dt>Classes</dt><dd>'+schedTxt(c)+', live online</dd><dt>'+(c.wait?'Starts':'Next cohort')+'</dt><dd>'+(c.wait?'To be announced':COHORT)+'</dd><dt>Level</dt><dd>'+n.level+'</dd><dt>What you need</dt><dd>'+n.pre+'</dd></dl>'+
    '<div><span class="note">Tools you will use</span><div class="meta" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">'+n.tools.map(function(t){return '<span class="pill">'+t+'</span>';}).join("")+'</div></div>'+
-   '<button class="btn big" id="enrol-course" data-act="enrol-for" data-id="'+c.id+'">Enroll in this course</button></aside></div></section>';
+   (c.wait?'<button class="btn big" id="enrol-course" data-act="wait-for" data-id="'+c.id+'">Join the waitlist</button>':'<button class="btn big" id="enrol-course" data-act="enrol-for" data-id="'+c.id+'">Enroll in this course</button>')+'</aside></div></section>';
 }
 
 /* ---------- live course demos (canvas) ---------- */
@@ -1675,8 +1723,8 @@ function EN(){if(!ui.en)ui.en={step:1,course:null,name:"",email:"",phone:"",who:
 function enSummary(){var e=EN(),c=e.course&&course(e.course);
   if(!c)return '<aside class="card ensum empty"><h3>Your enrollment</h3><p class="note">Pick a course to see the fee.</p></aside>';
   var n=info(c);
-  return '<aside class="card ensum"><h3>Your enrollment</h3><div style="display:flex;gap:12px;align-items:center">'+ico(c)+'<div><b>'+esc(c.name)+'</b><div class="note">'+n.level+', '+c.months+' months</div></div></div>'+
-   '<dl><dt>Classes</dt><dd>Saturdays and Sundays, live online</dd><dt>Next cohort</dt><dd>'+COHORT+'</dd><dt>Tutor</dt><dd>'+esc(S.teacher.name)+'</dd></dl>'+
+  return '<aside class="card ensum"><h3>Your enrollment</h3><div style="display:flex;gap:12px;align-items:center">'+ico(c)+'<div><b>'+esc(c.name)+'</b><div class="note">'+n.level+', '+lenTxt(c)+'</div></div></div>'+
+   '<dl><dt>Classes</dt><dd>'+schedTxt(c)+', live online</dd><dt>Next cohort</dt><dd>'+COHORT+'</dd><dt>Tutor</dt><dd>'+esc(S.teacher.name)+'</dd></dl>'+
    '<div class="entotal"><span>Total to pay</span><b>'+naira(c.fee)+'</b></div></aside>';}
 function enField(k,label,type,ph,extra){var e=EN();return '<label class="fld">'+label+'<input type="'+(type||"text")+'" id="en-'+k+'" data-en="'+k+'" value="'+esc(e[k])+'" placeholder="'+(ph||"")+'" autocomplete="off"'+(extra||"")+(e.err[k]?' aria-invalid="true" class="bad"':'')+'>'+(e.err[k]?'<span class="ferr">'+e.err[k]+'</span>':'')+'</label>';}
 function vEnrol(){
@@ -1684,7 +1732,7 @@ function vEnrol(){
   if(!c&&e.step>1)e.step=1;
   var bar='<ol class="enbar">'+steps.map(function(t,i){var st=i+1<e.step?"done":i+1===e.step?"now":"";return '<li class="'+st+'"><span class="n">'+(i+1<e.step?"&#10003;":i+1)+'</span><span>'+t+'</span></li>';}).join("")+'</ol>';
   if(e.step===1){
-    body='<h2>Choose your course</h2><div class="enlist">'+S.courses.map(function(x){var n=info(x);return '<button type="button" class="enopt'+(x.id===e.course?" on":"")+'" data-act="en-pick" data-id="'+x.id+'" aria-pressed="'+(x.id===e.course)+'">'+ico(x)+'<span style="flex:1;text-align:left;min-width:0"><b>'+esc(x.name)+'</b><span class="note" style="display:block">'+n.level+', '+x.months+' months</span></span><b class="fee">'+naira(x.fee)+'</b><span class="radio"></span></button>';}).join("")+'</div>'+
+    body='<h2>Choose your course</h2><div class="enlist">'+openCourses().map(function(x){var n=info(x);return '<button type="button" class="enopt'+(x.id===e.course?" on":"")+'" data-act="en-pick" data-id="'+x.id+'" aria-pressed="'+(x.id===e.course)+'">'+ico(x)+'<span style="flex:1;text-align:left;min-width:0"><b>'+esc(x.name)+'</b><span class="note" style="display:block">'+n.level+', '+lenTxt(x)+'</span></span><b class="fee">'+naira(x.fee)+'</b><span class="radio"></span></button>';}).join("")+'</div>'+
       '<div class="enav"><a class="btn line" href="#catalog">Compare courses</a><button type="button" class="btn big" id="en-next" data-act="en-next"'+(c?"":" disabled")+'>Continue</button></div>';
   }else if(REAL){body=rEnrolBody(e,c);
   }else if(e.step===2){
@@ -1753,8 +1801,8 @@ function phoneChrome(cur){
   else{dock.innerHTML="";
     var onCourse=cur.indexOf("course-")===0,show=cur==="home"||cur==="catalog"||cur==="products"||cur==="tutor"||onCourse,c=onCourse?course(cur.slice(7)):null;
     if(!show)bar.innerHTML="";
-    else if(c)bar.innerHTML='<span class="t"><small>'+esc(c.name)+'</small><b>'+naira(c.fee)+' · '+c.months+' months</b></span><button type="button" class="btn" id="bar-enrol" data-act="enrol-for" data-id="'+c.id+'">Enroll</button>';
-    else bar.innerHTML='<span class="t"><small>Next cohort starts '+COHORT+'</small><b>From '+naira(Math.min.apply(null,S.courses.map(function(x){return x.fee;})))+'</b></span><a class="btn" id="bar-enrol" href="#enrol">Enroll now</a>';}
+    else if(c)bar.innerHTML=c.wait?'<span class="t"><small>'+esc(c.name)+'</small><b>Not open yet</b></span><button type="button" class="btn" id="bar-enrol" data-act="wait-for" data-id="'+c.id+'">Join waitlist</button>':'<span class="t"><small>'+esc(c.name)+'</small><b>'+naira(c.fee)+' · '+lenTxt(c)+'</b></span><button type="button" class="btn" id="bar-enrol" data-act="enrol-for" data-id="'+c.id+'">Enroll</button>';
+    else bar.innerHTML='<span class="t"><small>'+(COHORT_LINE||"Next cohort starts "+COHORT)+'</small><b>From '+naira(Math.min.apply(null,openCourses().map(function(x){return x.fee;})))+'</b></span><a class="btn" id="bar-enrol" href="#enrol">Enroll now</a>';}
   bd.classList.toggle("hasdock",!!S.auth);bd.classList.toggle("hascta",!S.auth&&!!bar.innerHTML);
   document.querySelectorAll("#view table").forEach(function(t){var h=Array.prototype.map.call(t.querySelectorAll("thead th"),function(x){return x.textContent;});
     t.querySelectorAll("tbody tr").forEach(function(r){Array.prototype.forEach.call(r.children,function(td,i){if(h[i])td.setAttribute("data-label",h[i]);});});});
@@ -1784,9 +1832,9 @@ function render(){
   $("actions").innerHTML='<button type="button" class="tswitch" id="theme-toggle" data-act="theme" role="switch" aria-checked="'+(dark?"true":"false")+'" aria-label="Dark mode" title="'+(dark?"Switch to light mode":"Switch to dark mode")+'"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="3" fill="currentColor"/><path d="M8 1.5v1.6M8 12.9v1.6M1.5 8h1.6M12.9 8h1.6M3.4 3.4l1.1 1.1M11.5 11.5l1.1 1.1M12.6 3.4l-1.1 1.1M4.5 11.5l-1.1 1.1" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13.5 9.8A5.8 5.8 0 016.2 2.5a5.8 5.8 0 107.3 7.3z" fill="currentColor"/></svg><span class="knob"></span></button>'+
     (S.auth?'<span class="pill">'+(S.role==="teacher"?(isSuper()?"Super admin":"Admin"):"Student")+'</span><button class="btn ghost small" id="logout" data-act="logout">Log out</button>'
            :(cur!=="login"?'<a class="btn line" id="login-top" href="#login">Student login</a>':'')+(cur!=="enrol"?'<a class="btn hbig" id="enrol-top" href="#enrol">Enroll now</a>':''));
-  var bandy=cur==="home"||cur==="catalog"||cur==="products"||cur==="tutor"||cur.indexOf("course-")===0;
+  var bandy=cur==="home"||cur==="catalog"||cur==="products"||cur==="tutor"||cur.indexOf("course-")===0||cur.indexOf("waitlist-")===0;
   $("view").className=bandy?"home":"";
-  $("view").innerHTML=cur.indexOf("course-")===0?vCourseInfo(cur.slice(7)):VIEWS[cur]();
+  $("view").innerHTML=cur.indexOf("course-")===0?vCourseInfo(cur.slice(7)):cur.indexOf("waitlist-")===0?vWaitlist(cur.slice(9)):VIEWS[cur]();
   startScenes();placePanel();reveal();
   if(voice.on)stopVoice();
   cancelAnimationFrame(demoRaf);if(cur.indexOf("course-")===0)startDemo(cur.slice(7));else if(cur==="products")startDemo(PRODUCTS[0].id);
@@ -1807,6 +1855,8 @@ document.addEventListener("click",function(e){
   else if(act==="pick"){setPick(id);}
   else if(act==="hcat"){ui.hcat=id;x=document.querySelector(".hcourses");if(x)x.outerHTML=explorer();}
   else if(act==="menu"){setMenu(!document.querySelector("header.top").classList.contains("open"));barShow();}
+  else if(act==="wait-for"){ui.wl=null;location.hash="waitlist-"+id;}
+  else if(act==="enrol-for"&&course(id)&&course(id).wait){ui.wl=null;location.hash="waitlist-"+id;}
   else if(act==="enrol-for"){EN().course=id;EN().step=2;if(S.auth&&!EN().name)EN().name=S.student.name;if(current()==="enrol"){render();window.scrollTo(0,0);}else location.hash="enrol";}
   else if(act==="en-pick"){EN().course=id;render();}
   else if(act==="en-pay-pick"){EN().pay=id;render();}
@@ -1853,6 +1903,7 @@ document.addEventListener("change",function(e){
 document.addEventListener("submit",function(e){
   var f=e.target,kind=f.dataset.form;if(!kind)return;e.preventDefault();
   var v=function(n){return f.elements[n]?String(f.elements[n].value).trim():"";};
+  if(kind==="waitlist"){if(!wlCheck(f)){render();var fe=document.querySelector(".bad");if(fe)fe.focus();return;}ui.wl.done=true;render();toast("You are on the waitlist");return;}
   if(kind==="en-details"){var en=EN(),er={};
     if(en.name.trim().split(/\s+/).length<2)er.name="Enter your first and last name.";
     if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(en.email.trim()))er.email="Enter a valid email address.";
@@ -1904,11 +1955,11 @@ function downloadCert(c){
 
 /* ================= Live mode: real accounts (Supabase) and payments (Paystack) =================
    Runs only when config.js holds a Supabase URL and publishable key. Otherwise the site stays in demo mode. */
-var R={session:null,profile:null,enrollments:[],payments:[],myCourses:[],cohort:null,cohorts:[],courseRows:[],isSuper:false,ready:false};
+var LV={session:null,profile:null,enrollments:[],payments:[],myCourses:[],cohort:null,cohorts:[],courseRows:[],isSuper:false,ready:false};
 var RC={};
 var WHO=["Student","Worker","Postgraduate or PhD researcher","Lecturer","Parent enrolling a child","Other"];
 var EMAIL_RE=/^[^@\s]+@[^@\s]+\.[^@\s]+$/;
-var PORTAL_RE=/^(dashboard|courses|account|teach-[a-z-]+)$/;
+var PORTAL_RE=/^(dashboard|courses|account|teach-[a-z-]+|learn-[a-z0-9-]+)$/;
 
 function rWait(ms){return new Promise(function(r){setTimeout(r,ms);});}
 function q(res){if(res.error)throw new Error(res.error.message);return res.data;}
@@ -1921,8 +1972,8 @@ function rNeed(key,loader){var c=RC[key];
 function rStale(key){if(key){if(RC[key])RC[key].stale=true;}else Object.keys(RC).forEach(function(k){RC[k].stale=true;});}
 function rErr(key){return RC[key]&&RC[key].err?'<p class="ferr" role="alert">'+esc(RC[key].err)+'</p>':'';}
 function rLoadingBox(t){return '<div class="head"><h1>'+t+'</h1></div><p class="note" role="status">Loading…</p>';}
-function cname(id){var c=R.courseRows.filter(function(x){return x.id===id;})[0]||course(id);return c?c.name:id;}
-function cohortName(id){var c=R.cohorts.filter(function(x){return x.id===id;})[0];return c?c.name:id;}
+function cname(id){var c=LV.courseRows.filter(function(x){return x.id===id;})[0]||course(id);return c?c.name:id;}
+function cohortName(id){var c=LV.cohorts.filter(function(x){return x.id===id;})[0];return c?c.name:id;}
 function rPill(s){var m={paid:["good","Paid"],pending:["warn","Not finished"],failed:["bad","Failed"],review:["warn","To check"],refunded:["","Refunded"]}[s]||["",s];return '<span class="pill '+m[0]+'">'+m[1]+'</span>';}
 function rChannel(c){return {card:"Card",bank_transfer:"Bank transfer",bank:"Bank",ussd:"USSD",qr:"QR",mobile_money:"Mobile money",apple_pay:"Apple Pay"}[c]||c||"";}
 function rMoney(kobo){return naira(Number(kobo||0)/100);}
@@ -1937,33 +1988,33 @@ async function callFn(name,body){
 
 /* ---------- loading data ---------- */
 async function rLoadPublic(){
-  var rows=q(await sb.from("courses").select("id,name,school,level,months,fee_naira,is_active,sort").order("sort",{ascending:true}))||[];
-  R.courseRows=rows;
+  var rows=q(await sb.from("courses").select("id,name,school,level,months,fee_naira,is_active,sort,enroll_status,length_label,schedule").order("sort",{ascending:true}))||[];
+  LV.courseRows=rows;
   var pal=["#B0508F","#4A7FD1","#2E9E8F","#C9772B","#6B5BD2","#3F9B54"],byId={},groups=GROUPS.map(function(g){return g[0];});
   S.courses.forEach(function(c){byId[c.id]=c;});
   S.courses=rows.filter(function(x){return x.is_active;}).map(function(x,i){var c=byId[x.id];
-    if(c){c.name=x.name;c.fee=x.fee_naira;c.months=x.months;return c;}
-    return {id:x.id,name:x.name,months:x.months,fee:x.fee_naira,color:pal[i%pal.length],enrolled:false,start:"",lessons:[],custom:true,
+    if(c){c.name=x.name;c.fee=x.fee_naira;c.months=x.months;c.wait=x.enroll_status==="waitlist";c.len=x.length_label||null;c.sched=x.schedule||null;return c;}
+    return {id:x.id,name:x.name,months:x.months,fee:x.fee_naira,wait:x.enroll_status==="waitlist",len:x.length_label||null,sched:x.schedule||null,color:pal[i%pal.length],enrolled:false,start:"",lessons:[],custom:true,
       meta:{g:groups.indexOf(x.school)>=0?x.school:"software",level:x.level||"Beginner",tag:"",learn:[],mods:[],tools:[],project:"",pre:""}};});
-  R.cohorts=q(await sb.from("cohorts").select("id,name,starts_on,is_open").order("starts_on",{ascending:true,nullsFirst:false}))||[];
-  var open=R.cohorts.filter(function(x){return x.is_open;})[0];
-  if(open){R.cohort=open;COHORT=open.name;}
+  LV.cohorts=q(await sb.from("cohorts").select("id,name,starts_on,is_open").order("starts_on",{ascending:true,nullsFirst:false}))||[];
+  var open=LV.cohorts.filter(function(x){return x.is_open;})[0];
+  if(open){LV.cohort=open;COHORT=open.name;COHORT_LINE=open.starts_on&&open.starts_on<=lagosToday()?"Classes started on "+longDate(open.starts_on):null;}
 }
 async function rLoadUser(){
-  var s=await sb.auth.getSession();R.session=s.data&&s.data.session||null;
-  if(!R.session){R.profile=null;R.enrollments=[];R.payments=[];R.myCourses=[];R.isSuper=false;S.auth=false;S.role="student";return;}
-  var uid=R.session.user.id;
-  R.profile=q(await sb.from("profiles").select("id,email,full_name,phone,learner_type,child_name,role").eq("id",uid).maybeSingle())||{id:uid,email:R.session.user.email,full_name:"",role:"student"};
-  R.isSuper=R.profile.role==="super_admin";
-  var staff=R.isSuper||R.profile.role==="admin";
-  R.enrollments=q(await sb.from("enrollments").select("id,course_id,cohort_id,status,created_at,payment_reference").eq("user_id",uid).order("created_at",{ascending:false}))||[];
-  R.payments=q(await sb.from("payments").select("reference,course_id,cohort_id,amount_kobo,status,channel,created_at,paid_at").eq("user_id",uid).order("created_at",{ascending:false}))||[];
-  R.myCourses=staff?(q(await sb.from("course_staff").select("course_id").eq("user_id",uid))||[]).map(function(x){return x.course_id;}):[];
-  S.auth=true;S.role=staff?"teacher":"student";S.student.name=R.profile.full_name||R.profile.email;
+  var s=await sb.auth.getSession();LV.session=s.data&&s.data.session||null;
+  if(!LV.session){LV.profile=null;LV.enrollments=[];LV.payments=[];LV.myCourses=[];LV.isSuper=false;S.auth=false;S.role="student";return;}
+  var uid=LV.session.user.id;
+  LV.profile=q(await sb.from("profiles").select("id,email,full_name,phone,learner_type,child_name,role").eq("id",uid).maybeSingle())||{id:uid,email:LV.session.user.email,full_name:"",role:"student"};
+  LV.isSuper=LV.profile.role==="super_admin";
+  var staff=LV.isSuper||LV.profile.role==="admin";
+  LV.enrollments=q(await sb.from("enrollments").select("id,course_id,cohort_id,status,created_at,payment_reference").eq("user_id",uid).order("created_at",{ascending:false}))||[];
+  LV.payments=q(await sb.from("payments").select("reference,course_id,cohort_id,amount_kobo,status,channel,created_at,paid_at").eq("user_id",uid).order("created_at",{ascending:false}))||[];
+  LV.myCourses=staff?(q(await sb.from("course_staff").select("course_id").eq("user_id",uid))||[]).map(function(x){return x.course_id;}):[];
+  S.auth=true;S.role=staff?"teacher":"student";S.student.name=LV.profile.full_name||LV.profile.email;
 }
 async function rLoadEnrolls(){return q(await sb.from("enrollments").select("id,user_id,course_id,cohort_id,status,created_at,payment_reference,profiles!enrollments_user_id_fkey(full_name,email,phone,learner_type,child_name)").order("created_at",{ascending:false}));}
 async function rLoadPays(){return q(await sb.from("payments").select("reference,user_id,email,course_id,cohort_id,amount_kobo,status,channel,created_at,paid_at,note,profiles!payments_user_id_fkey(full_name,phone)").order("created_at",{ascending:false}).limit(1000));}
-async function rLoadCourseRows(){var rows=q(await sb.from("courses").select("id,name,school,level,months,fee_naira,is_active,sort").order("sort",{ascending:true}));R.courseRows=rows||R.courseRows;return rows;}
+async function rLoadCourseRows(){var rows=q(await sb.from("courses").select("id,name,school,level,months,fee_naira,is_active,sort,enroll_status,length_label,schedule").order("sort",{ascending:true}));LV.courseRows=rows||LV.courseRows;return rows;}
 async function rLoadStaff(){
   var ps=q(await sb.from("profiles").select("id,email,full_name,role").in("role",["admin","super_admin"]).order("full_name",{ascending:true}))||[];
   var cs=q(await sb.from("course_staff").select("course_id,user_id"))||[];
@@ -1971,16 +2022,17 @@ async function rLoadStaff(){
 
 /* ---------- routes and tabs ---------- */
 function rRoute(h){
-  if(!R.ready&&PORTAL_RE.test(h))return "r-loading";
+  if(!LV.ready&&PORTAL_RE.test(h))return "r-loading";
   if(h==="reset-password"&&(ui.recovery||S.auth))return "reset-password";
   if(h==="signup"&&!S.auth)return "signup";
-  if(R.ready&&!S.auth&&PORTAL_RE.test(h)){ui.afterLogin=h;return "login";}
+  if(LV.ready&&!S.auth&&PORTAL_RE.test(h)){ui.afterLogin=h;return "login";}
+  if(S.auth&&/^learn-[a-z0-9]+(-\d+)?$/.test(h)){ui.lp=h.slice(6);return "learn";}
   if(S.auth&&h.indexOf("course-")===0&&course(h.slice(7)))return h;
   if(S.auth&&/^(enrol|home|catalog|products|tutor)$/.test(h))return h;
   return null;}
 function rTabs(){
-  if(S.role==="teacher"){var t=[["teach-overview","Overview"]];if(R.isSuper)t.push(["teach-payments","Payments"]);
-    t.push(["teach-students","Students"],["teach-courses","Courses"]);if(R.isSuper)t.push(["teach-admins","Admins"]);t.push(["account","My account"]);return t;}
+  if(S.role==="teacher"){var t=[["teach-overview","Overview"]];if(LV.isSuper)t.push(["teach-payments","Payments"]);
+    t.push(["teach-students","Students"],["teach-content","Content"],["teach-waitlist","Waitlist"],["teach-courses","Courses"]);if(LV.isSuper)t.push(["teach-admins","Admins"]);t.push(["account","My account"]);return t;}
   return [["dashboard","Dashboard"],["courses","My courses"],["account","My account"]];}
 
 /* ---------- login, sign-up, password reset ---------- */
@@ -2023,12 +2075,12 @@ function rReset(){
     '<button class="btn big" id="reset-submit" style="width:100%"'+(ui.busy?" disabled":"")+'>'+(ui.busy?"Saving…":"Save new password")+'</button></form></div></div>';}
 
 /* ---------- enrollment steps 2 to 4 ---------- */
-function rEnrolledIn(cid){return R.enrollments.some(function(x){return x.course_id===cid&&x.status==="active"&&(!R.cohort||x.cohort_id===R.cohort.id);});}
+function rEnrolledIn(cid){return LV.enrollments.some(function(x){return x.course_id===cid&&x.status==="active"&&(!LV.cohort||x.cohort_id===LV.cohort.id);});}
 function rEnrolBody(e,c){return e.step===2?rEnDetails(e,c):e.step===3?rEnPay(e,c):rEnDone(e,c);}
 function rEnDetails(e,c){
-  if(R.session){
+  if(LV.session){
     if(rEnrolledIn(c.id))return '<h2>You are already enrolled</h2><p>You have a place on <b>'+esc(c.name)+'</b> for the '+esc(COHORT)+' cohort.</p><div class="enav"><button type="button" class="btn line" data-act="en-back">Choose another course</button><a class="btn big" href="#dashboard">Go to my dashboard</a></div>';
-    var p=R.profile||{};
+    var p=LV.profile||{};
     return '<h2>Your details</h2><p class="note">You are enrolling as <b>'+esc(p.full_name||p.email)+'</b> ('+esc(p.email||"")+').</p>'+
       '<form data-form="r-en-continue" novalidate class="enform">'+(c.id==="kids"?enField("child","Child's first name","text",""):"")+
       '<div class="enav"><button type="button" class="btn line" data-act="en-back">Back</button><button class="btn big" id="en-continue">Continue to payment</button></div></form>';}
@@ -2044,7 +2096,7 @@ function rEnDetails(e,c){
     '<div class="enav"><button type="button" class="btn line" data-act="en-back">Back</button><button class="btn big" id="en-continue"'+(e.busy?" disabled":"")+'>'+(e.busy?"Creating your account…":"Continue to payment")+'</button></div></form>'+
     (e.loginHint?'':'<p class="note">Already have an account? <a href="#login" data-act="r-login-then-enrol">Log in first</a>.</p>');}
 function rEnPay(e,c){
-  var p=R.profile||{},busy=e.paying==="starting"||e.paying==="open"||e.paying==="checking",after=e.paying==="pending"||e.paying==="closed";
+  var p=LV.profile||{},busy=e.paying==="starting"||e.paying==="open"||e.paying==="checking",after=e.paying==="pending"||e.paying==="closed";
   var state={starting:"Opening the payment window…",open:"Finish paying in the Paystack window. Keep this page open.",checking:"Confirming your payment with Paystack…",
     pending:"We have not seen the payment yet. A bank transfer can take a few minutes to clear. It will show on your dashboard once it does.",
     closed:"The payment window closed. If you sent a bank transfer, it can take a few minutes to clear."}[e.paying]||"";
@@ -2074,7 +2126,7 @@ function rLoadPaystack(){if(window.PaystackPop)return Promise.resolve();if(psLoa
 async function rPay(){
   var e=EN(),c=e.course&&course(e.course);
   if(!c||e.paying==="starting"||e.paying==="open"||e.paying==="checking")return;
-  if(!R.session){e.step=2;render();return;}
+  if(!LV.session){e.step=2;render();return;}
   e.payErr="";e.paying="starting";render();
   try{
     var d=await callFn("start-payment",{course_id:c.id});e.ref=d.reference;
@@ -2115,43 +2167,45 @@ async function rCheck(ref,btn){
 
 /* ---------- student pages ---------- */
 function rCourseCard(x){var c=course(x.course_id)||{id:x.course_id,name:cname(x.course_id),color:"#7A5CD1",months:""};
-  return '<article class="card ccard">'+ico(c)+'<h3 style="font-size:18px">'+esc(c.name)+'</h3><p class="note">'+esc(cohortName(x.cohort_id))+' cohort'+(c.months?' · '+c.months+' months':'')+' · live on Saturdays and Sundays</p>'+
-    (course(x.course_id)?'<div style="margin-top:auto"><a class="btn small" href="#course-'+esc(c.id)+'">See the course outline</a></div>':'')+'</article>';}
+  return '<article class="card ccard">'+ico(c)+'<h3 style="font-size:18px">'+esc(c.name)+'</h3><p class="note">'+esc(cohortName(x.cohort_id))+' class'+(c.months?' · '+esc(lenTxt(c)):'')+' · '+esc(schedTxt(c))+'</p>'+
+    '<div style="margin-top:auto;display:flex;gap:8px;flex-wrap:wrap"><a class="btn small" href="#learn-'+esc(c.id)+'">Open your classes</a>'+(course(x.course_id)?'<a class="btn small line" href="#course-'+esc(c.id)+'">Course outline</a>':'')+'</div></article>';}
 function rDashboard(){
-  var p=R.profile||{},first=(p.full_name||"").trim().split(/\s+/)[0]||"there";
-  var act=R.enrollments.filter(function(x){return x.status==="active";}),pend=R.payments.filter(function(x){return x.status==="pending";});
+  var p=LV.profile||{},first=(p.full_name||"").trim().split(/\s+/)[0]||"there";
+  var act=LV.enrollments.filter(function(x){return x.status==="active";}),pend=LV.payments.filter(function(x){return x.status==="pending";});
   var h='<section class="hero"><div class="txt"><h1>Welcome, '+esc(first)+'</h1><p>'+(act.length?'You are enrolled for the '+esc(cohortName(act[0].cohort_id))+' cohort.':'You have not enrolled in a course yet.')+'</p>'+(act.length?'':'<a class="btn" href="#enrol">Choose a course</a>')+'</div></section>';
   if(pend.length)h+='<section class="card"><h2>Payments not finished</h2><p class="note">If you sent a bank transfer, it can take a few minutes to clear. Press Check to ask Paystack again.</p><div class="rows">'+
     pend.map(function(x){return '<div class="row"><div class="grow"><b>'+esc(cname(x.course_id))+'</b><div class="sub">'+rMoney(x.amount_kobo)+' · started '+d(x.created_at)+'</div></div><button type="button" class="btn small" data-act="pay-check" data-id="'+esc(x.reference)+'">Check</button></div>';}).join("")+'</div></section>';
+  act.forEach(function(x){var key="lessons:"+x.course_id+":"+x.cohort_id,ls=rNeed(key,function(){return rLoadLessons(x.course_id,x.cohort_id);}),c=course(x.course_id)||{id:x.course_id,name:cname(x.course_id)};
+    if(ls&&ls.length)h+='<section class="card"><div class="head" style="margin:0 0 8px"><h2>Next class: '+esc(c.name)+'</h2><a class="btn small line" href="#learn-'+esc(c.id)+'">All sessions</a></div>'+rNextBox(c,ls)+'</section>';});
   if(act.length)h+='<section><h2 style="margin-bottom:10px">My courses</h2><div class="cards">'+act.map(rCourseCard).join("")+'</div></section>';
-  h+='<section class="card"><h2>What happens next</h2><ol class="rnext"><li>Before the first class, you will get the class link and timetable.</li><li>Your lessons, assignments and assessments will appear here when classes start.</li><li>Keep your phone number up to date on <a href="#account">My account</a> so your tutor can reach you.</li></ol></section>';
+  else h+='<section class="card"><h2>What happens next</h2><ol class="rnext"><li>Choose a course and enroll.</li><li>Your sessions, slides and data files appear here, each on its class day.</li><li>Keep your phone number up to date on <a href="#account">My account</a> so your tutor can reach you.</li></ol></section>';
   return h;}
-function rCourses(){var act=R.enrollments.filter(function(x){return x.status==="active";});
+function rCourses(){var act=LV.enrollments.filter(function(x){return x.status==="active";});
   return '<div class="head"><h1>My courses</h1><a class="btn line" href="#enrol">Enroll in another course</a></div>'+
     (act.length?'<div class="cards">'+act.map(rCourseCard).join("")+'</div>':'<div class="card"><p>You are not enrolled in a course yet.</p><a class="btn" href="#enrol">Choose a course</a></div>')+
-    '<p class="note">Lessons, recordings and assignments will appear here when classes start.</p>';}
-function rAccount(){var p=R.profile||{};
+    '<p class="note">Each session, with its slides and data files, opens on its class day.</p>';}
+function rAccount(){var p=LV.profile||{};
   return '<div class="head"><h1>My account</h1><button class="btn line" data-act="logout">Log out</button></div><div class="grid2"><div class="col">'+
     '<section class="card"><h2>Your details</h2><form data-form="r-profile" class="f" novalidate><label class="fld wide">Full name<input type="text" name="full_name" value="'+esc(p.full_name||"")+'" autocomplete="name"></label>'+
     '<label class="fld">Phone (WhatsApp)<input type="text" name="phone" value="'+esc(p.phone||"")+'" inputmode="tel" autocomplete="tel"></label><label class="fld">Email<input type="text" value="'+esc(p.email||"")+'" disabled></label><button class="btn" id="profile-save">Save details</button></form></section>'+
     '<section class="card"><h2>Change password</h2><form data-form="r-password" class="f" novalidate><label class="fld">New password<input type="password" name="pass" autocomplete="new-password" placeholder="At least 8 characters"></label><label class="fld">Type it again<input type="password" name="pass2" autocomplete="new-password"></label><button class="btn">Save password</button></form></section>'+
-    '</div><div class="col"><section class="card"><h2>Payments</h2>'+(R.payments.length?'<div class="tablewrap"><table><thead><tr><th>Date</th><th>Course</th><th>Amount</th><th>Status</th><th>Reference</th></tr></thead><tbody>'+
-    R.payments.map(function(x){return '<tr><td>'+d(x.paid_at||x.created_at)+'</td><td>'+esc(cname(x.course_id))+'</td><td class="num">'+rMoney(x.amount_kobo)+'</td><td>'+rPill(x.status)+'</td><td><code>'+esc(x.reference)+'</code></td></tr>';}).join("")+
+    '</div><div class="col"><section class="card"><h2>Payments</h2>'+(LV.payments.length?'<div class="tablewrap"><table><thead><tr><th>Date</th><th>Course</th><th>Amount</th><th>Status</th><th>Reference</th></tr></thead><tbody>'+
+    LV.payments.map(function(x){return '<tr><td>'+d(x.paid_at||x.created_at)+'</td><td>'+esc(cname(x.course_id))+'</td><td class="num">'+rMoney(x.amount_kobo)+'</td><td>'+rPill(x.status)+'</td><td><code>'+esc(x.reference)+'</code></td></tr>';}).join("")+
     '</tbody></table></div>':'<p class="note">No payments yet.</p>')+'</section></div></div>';}
 
 /* ---------- staff pages ---------- */
 function rStat(n,l){return '<div class="card rstat"><b>'+n+'</b><span>'+l+'</span></div>';}
 function rRefresh(){return '<button type="button" class="btn line small" data-act="r-refresh">Refresh</button>';}
 function rStaffOverview(){
-  var en=rNeed("enrolls",rLoadEnrolls),pays=R.isSuper?rNeed("pays",rLoadPays):[];
+  var en=rNeed("enrolls",rLoadEnrolls),pays=LV.isSuper?rNeed("pays",rLoadPays):[];
   if(!en||!pays)return rLoadingBox("Overview")+rErr("enrolls")+rErr("pays");
   var act=en.filter(function(x){return x.status==="active";}),byC={};act.forEach(function(x){byC[x.course_id]=(byC[x.course_id]||0)+1;});
   var paid=pays.filter(function(x){return x.status==="paid";}),pen=pays.filter(function(x){return x.status==="pending";}),rev=pays.filter(function(x){return x.status==="review";});
   var h='<div class="head"><h1>Overview</h1>'+rRefresh()+'</div><div class="rstats">'+rStat(act.length,"students enrolled")+
-    (R.isSuper?rStat(naira(paid.reduce(function(a,x){return a+Number(x.amount_kobo);},0)/100),"fees received")+rStat(pen.length,"payments not finished")+rStat(rev.length,"payments to check"):"")+'</div>';
+    (LV.isSuper?rStat(naira(paid.reduce(function(a,x){return a+Number(x.amount_kobo);},0)/100),"fees received")+rStat(pen.length,"payments not finished")+rStat(rev.length,"payments to check"):"")+'</div>';
   var ids=Object.keys(byC).sort(function(a,b){return byC[b]-byC[a];});
   h+='<section class="card"><h2>Students by course</h2>'+(ids.length?'<div class="rows">'+ids.map(function(id){return '<div class="row"><div class="grow"><b>'+esc(cname(id))+'</b></div><span class="pill">'+byC[id]+'</span></div>';}).join("")+'</div>':'<p class="note">No students yet.</p>')+'</section>';
-  if(R.isSuper&&rev.length)h+='<section class="card"><h2>Payments to check</h2><p class="note">Paystack reported a different amount from the course fee. Check these in your Paystack dashboard.</p><div class="rows">'+
+  if(LV.isSuper&&rev.length)h+='<section class="card"><h2>Payments to check</h2><p class="note">Paystack reported a different amount from the course fee. Check these in your Paystack dashboard.</p><div class="rows">'+
     rev.map(function(x){return '<div class="row"><div class="grow"><b>'+esc(x.email)+'</b><div class="sub">'+esc(cname(x.course_id))+' · '+esc(x.note||"")+'</div></div><code>'+esc(x.reference)+'</code></div>';}).join("")+'</div></section>';
   return h;}
 function rPayments(){
@@ -2170,7 +2224,7 @@ function rStudents(){
   var en=rNeed("enrolls",rLoadEnrolls);if(!en)return rLoadingBox("Students")+rErr("enrolls");
   var cf=ui.rcf||"all",ids=[];en.forEach(function(x){if(x.status==="active"&&ids.indexOf(x.course_id)<0)ids.push(x.course_id);});
   var list=rStudentRows();
-  return '<div class="head"><h1>Students</h1><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end"><label class="fld" style="min-width:200px">Course<select id="r-course-filter"><option value="all">All courses</option>'+
+  return rAddStudentCard()+'<div class="head"><h1>Students</h1><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end"><label class="fld" style="min-width:200px">Course<select id="r-course-filter"><option value="all">All courses</option>'+
     ids.map(function(id){return '<option value="'+esc(id)+'"'+(cf===id?" selected":"")+'>'+esc(cname(id))+'</option>';}).join("")+'</select></label>'+
     '<button type="button" class="btn line" id="csv-btn" data-act="r-csv"'+(list.length?"":" disabled")+'>Download CSV</button></div></div>'+
     (list.length?'<div class="tablewrap"><table><thead><tr><th>Name</th><th>Email</th><th>Phone</th><th>Course</th><th>Cohort</th><th>I am a</th><th>Enrolled</th></tr></thead><tbody>'+
@@ -2183,11 +2237,11 @@ function rCsv(){
   setTimeout(function(){URL.revokeObjectURL(a.href);a.remove();},800);}
 function rStaffCourses(){
   var cs=rNeed("courses",rLoadCourseRows),en=rNeed("enrolls",rLoadEnrolls);if(!cs||!en)return rLoadingBox("Courses")+rErr("courses")+rErr("enrolls");
-  var mine=R.isSuper?cs:cs.filter(function(c){return R.myCourses.indexOf(c.id)>=0;});
+  var mine=LV.isSuper?cs:cs.filter(function(c){return LV.myCourses.indexOf(c.id)>=0;});
   var n=function(id){return en.filter(function(x){return x.course_id===id&&x.status==="active";}).length;};
-  return '<div class="head"><h1>Courses</h1><span class="note">'+(R.isSuper?"Change a fee or hide a course from the website. A new fee applies to new payments only.":"The courses you look after.")+'</span></div><div class="rows">'+
+  return '<div class="head"><h1>Courses</h1><span class="note">'+(LV.isSuper?"Change a fee or hide a course from the website. A new fee applies to new payments only.":"The courses you look after.")+'</span></div><div class="rows">'+
     mine.map(function(c){
-      if(!R.isSuper)return '<div class="row"><div class="grow"><b>'+esc(c.name)+'</b><div class="sub">'+c.months+' months · '+naira(c.fee_naira)+'</div></div><span class="pill">'+n(c.id)+' students</span></div>';
+      if(!LV.isSuper)return '<div class="row"><div class="grow"><b>'+esc(c.name)+'</b><div class="sub">'+c.months+' months · '+naira(c.fee_naira)+'</div></div><span class="pill">'+n(c.id)+' students</span></div>';
       return '<form class="card f rcourse" data-form="r-course" data-id="'+esc(c.id)+'" novalidate><div class="wide"><b>'+esc(c.name)+'</b><div class="sub">'+n(c.id)+' students enrolled'+(c.is_active?'':' · hidden from the website')+'</div></div>'+
         '<label class="fld">Fee (₦)<input type="number" name="fee" min="100" step="500" value="'+c.fee_naira+'"></label><label class="fld">Months<input type="number" name="months" min="1" max="24" value="'+c.months+'"></label>'+
         '<span class="cbox"><label><input type="checkbox" name="active"'+(c.is_active?" checked":"")+'> Show on the website</label></span><button class="btn small">Save</button></form>';}).join("")+'</div>'+
@@ -2197,7 +2251,7 @@ function rAdmins(){
   var ed=ui.rsEdit||{email:"",role:"admin",courses:[]};
   return '<div class="head"><h1>Admins</h1><span class="note">Only the super admin can see this page</span></div><div class="grid2"><div class="col"><section class="card"><h2>Staff</h2><div class="rows">'+
     st.map(function(p){return '<div class="row"><div class="grow"><b>'+esc(p.full_name||p.email)+'</b><div class="sub">'+esc(p.email)+' · '+(p.role==="super_admin"?"Super admin, all courses":(p.courses.length?p.courses.map(cname).join(", "):"No courses yet"))+'</div></div>'+
-      (R.profile&&p.id===R.profile.id?'<span class="pill good">You</span>':'<button type="button" class="btn small line" data-act="r-staff-edit" data-id="'+esc(p.email)+'">Edit</button><button type="button" class="btn small line" data-act="r-staff-remove" data-id="'+esc(p.email)+'">Remove</button>')+'</div>';}).join("")+
+      (LV.profile&&p.id===LV.profile.id?'<span class="pill good">You</span>':'<button type="button" class="btn small line" data-act="r-staff-edit" data-id="'+esc(p.email)+'">Edit</button><button type="button" class="btn small line" data-act="r-staff-remove" data-id="'+esc(p.email)+'">Remove</button>')+'</div>';}).join("")+
     '</div></section></div><div class="col"><section class="card"><h2>'+(ed.email?"Change access":"Add an admin")+'</h2><p class="note">The person needs an account first. Ask them to create one on the site, then enter their email here.</p>'+
     '<form data-form="r-staff" class="f" novalidate><label class="fld wide">Email<input type="email" name="email" value="'+esc(ed.email)+'" placeholder="name@example.com"></label>'+
     '<label class="fld wide">Role<select name="role"><option value="admin"'+(ed.role==="admin"?" selected":"")+'>Admin (chosen courses)</option><option value="super_admin"'+(ed.role==="super_admin"?" selected":"")+'>Super admin (everything)</option></select></label>'+
@@ -2207,7 +2261,7 @@ function rAdmins(){
 
 /* ---------- actions ---------- */
 async function rLogout(){try{await sb.auth.signOut();}catch(e){}
-  R.session=null;R.profile=null;R.enrollments=[];R.payments=[];R.myCourses=[];R.isSuper=false;RC={};S.auth=false;S.role="student";ui.en=null;
+  LV.session=null;LV.profile=null;LV.enrollments=[];LV.payments=[];LV.myCourses=[];LV.isSuper=false;RC={};S.auth=false;S.role="student";ui.en=null;
   location.hash="home";render();toast("You are logged out");}
 async function rSubmit(k,f,v){
   var pw=f.elements.pass?f.elements.pass.value:"",e,er,r,go;
@@ -2254,10 +2308,10 @@ async function rSubmit(k,f,v){
   if(k==="r-en-continue"){
     e=EN();
     if(e.course==="kids"){if(!e.child.trim()){e.err={child:"Enter the child's first name."};render();return;}
-      await sb.from("profiles").update({child_name:e.child.trim()}).eq("id",R.profile.id);}
+      await sb.from("profiles").update({child_name:e.child.trim()}).eq("id",LV.profile.id);}
     e.err={};e.step=3;render();window.scrollTo(0,0);return;}
   if(k==="r-profile"){
-    r=await sb.from("profiles").update({full_name:v("full_name"),phone:v("phone")}).eq("id",R.profile.id);
+    r=await sb.from("profiles").update({full_name:v("full_name"),phone:v("phone")}).eq("id",LV.profile.id);
     if(r.error){toast(r.error.message);return;}try{await rLoadUser();}catch(x){}render();toast("Details saved");return;}
   if(k==="r-course"){
     var fee=Math.round(Number(v("fee"))),months=Math.round(Number(v("months")));
@@ -2278,17 +2332,17 @@ async function rStart(){
   if(err)ui.authMsg=decodeURIComponent(err.replace(/\+/g," "));
   sb.auth.onAuthStateChange(function(ev){
     if(ev==="PASSWORD_RECOVERY"){ui.recovery=true;setTimeout(function(){history.replaceState(null,"",location.pathname+location.search+"#reset-password");render();},0);}
-    if(ev==="SIGNED_OUT"&&S.auth){setTimeout(function(){R.session=null;R.profile=null;RC={};S.auth=false;render();},0);}
+    if(ev==="SIGNED_OUT"&&S.auth){setTimeout(function(){LV.session=null;LV.profile=null;RC={};S.auth=false;render();},0);}
   });
   render();
   try{await rLoadPublic();}catch(e){console.warn("Could not load courses",e);}
   try{await rLoadUser();}catch(e){console.warn("Could not load the account",e);}
   if(authHash)history.replaceState(null,"",location.pathname+location.search+(ui.recovery?"#reset-password":ui.authMsg?"#login":S.auth?"#"+tabsFor()[0][0]:"#home"));
-  R.ready=true;render();
+  LV.ready=true;render();
 }
 function rInit(){
   persist=function(){};
-  isSuper=function(){return !!R.isSuper;};
+  isSuper=function(){return !!LV.isSuper;};
   DOCKICO.user='<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>';
   DOCKICO.card='<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h4"/>';
   DOCKMAP.account=["user","Account"];DOCKMAP["teach-payments"]=["card","Payments"];DOCKMAP["teach-students"]=["user","Students"];
@@ -2296,7 +2350,8 @@ function rInit(){
   VIEWS.signup=rSignup;VIEWS["reset-password"]=rReset;
   VIEWS["r-loading"]=function(){return '<p class="note" role="status" style="padding:48px 0;text-align:center">Loading your account…</p>';};
   VIEWS.dashboard=rDashboard;VIEWS.courses=rCourses;VIEWS.account=rAccount;
-  VIEWS["teach-overview"]=rStaffOverview;VIEWS["teach-payments"]=rPayments;VIEWS["teach-students"]=rStudents;VIEWS["teach-courses"]=rStaffCourses;VIEWS["teach-admins"]=rAdmins;
+  VIEWS["teach-overview"]=rStaffOverview;VIEWS["teach-payments"]=rPayments;VIEWS["teach-students"]=rStudents;VIEWS["teach-courses"]=rStaffCourses;VIEWS["teach-admins"]=rAdmins;VIEWS["teach-content"]=rContent;VIEWS["teach-waitlist"]=rWaitlistPage;VIEWS.learn=rLearn;
+  DOCKMAP.learn=["grid","Classes"];
   document.addEventListener("click",function(ev){
     var b=ev.target.closest("[data-act]");if(!b||b.tagName==="INPUT")return;var a=b.dataset.act,id=b.dataset.id,handled=true;
     if(a==="logout")rLogout();
@@ -2309,25 +2364,279 @@ function rInit(){
     else if(a==="r-staff-edit"){var st=RC.staff&&RC.staff.data||[],p=st.filter(function(x){return x.email===id;})[0];ui.rsEdit=p?{email:p.email,role:p.role,courses:p.courses}:null;render();}
     else if(a==="r-staff-remove"){sb.rpc("set_staff",{p_email:id,p_role:"student",p_courses:[]}).then(function(r){toast(r.error?r.error.message:"Removed from staff");rStale("staff");render();});}
     else if(a==="r-login-then-enrol"){ui.afterLogin="enrol";handled=false;}
+    else if(a==="r-dl")rDownload(id,b);
+    else if(a==="r-up-open"){ui.up={lid:id==="course"?null:id};render();}
+    else if(a==="r-up-cancel"){ui.up=null;render();}
+    else if(a==="r-file-del")rFileDelete(id);
+    else if(a==="r-wait-csv")rCsvDownload([["Name","Email","Phone","Course","Joined","Note"]].concat(rWaitRows().map(function(x){return [x.full_name,x.email,x.phone,cname(x.course_id),(x.created_at||"").slice(0,10),x.note];})),"tsc-waitlist.csv");
+    else if(a==="r-wait-del"){if(window.confirm("Remove this person from the waitlist?"))sb.from("waitlist").delete().eq("id",id).then(function(r){toast(r.error?r.error.message:"Removed");rStale("waitlist");render();});}
+    else if(a==="r-add-again"){ui.add=null;render();}
+    else if(a==="r-copy-login"){var x=ui.add&&ui.add.result;if(x){var t="Website: "+location.origin+"\nEmail: "+x.email+"\nTemporary password: "+x.password+"\nPlease change your password on My account after you log in.";(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(function(){toast("Login details copied");},function(){toast("Copy failed. Select the details and copy them.");});}}
     else handled=false;
     if(handled){ev.preventDefault();ev.stopPropagation();}
   },true);
   document.addEventListener("submit",function(ev){
     var f=ev.target,k=f.dataset&&f.dataset.form;
-    if(["r-login","r-forgot","r-reset","r-signup","en-details","r-en-continue","r-profile","r-password","r-course","r-staff"].indexOf(k)<0)return;
+    if(["r-login","r-forgot","r-reset","r-signup","en-details","r-en-continue","r-profile","r-password","r-course","r-staff","waitlist","r-upload","r-add-student"].indexOf(k)<0)return;
     ev.preventDefault();ev.stopPropagation();
     var v=function(n){return f.elements[n]?String(f.elements[n].value).trim():"";};
+    var other={waitlist:rWaitJoin,"r-upload":rUpload,"r-add-student":function(f){return rAddStudent(f,v);}}[k];
+    if(other){Promise.resolve(other(f)).catch(function(err){if(ui.wl)ui.wl.busy=false;if(ui.up)ui.up.busy=false;toast((err&&err.message)||"Something went wrong. Please try again.");render();});return;}
     rSubmit(k,f,v).catch(function(err){ui.busy=false;if(ui.en)ui.en.busy=false;toast((err&&err.message)||"Something went wrong. Please try again.");render();});
   },true);
   document.addEventListener("input",function(ev){var t=ev.target;if(t.dataset&&t.dataset.su&&ui.su)ui.su[t.dataset.su]=t.value;});
   document.addEventListener("change",function(ev){var t=ev.target;
     if(t.id==="r-course-filter"){ui.rcf=t.value;render();}
+    else if(t.id==="r-wait-filter"){ui.rwf=t.value;render();}
+    else if(t.id==="r-content-course"){ui.ccid=t.value;ui.up=null;render();}
+    else if(t.id==="r-pack"&&t.files&&t.files[0])rImport(t.files[0]);
     else if(t.dataset&&t.dataset.su&&ui.su)ui.su[t.dataset.su]=t.value;});
   window.addEventListener("hashchange",function(){if(ui.authMsg||ui.forgot){ui.authMsg="";ui.forgot=false;render();}});
   rStart();
 }
 /* Shown when config.js asks for live mode but the Supabase library did not load. Demo data is never shown in its place. */
 function rOffline(){return '<div class="card" style="max-width:620px;margin:40px auto;text-align:center;display:flex;flex-direction:column;gap:12px;align-items:center"><h1 style="font-size:24px">The student portal could not load</h1><p>Check your internet connection, then refresh this page. If it keeps happening, please contact the academy.</p><button type="button" class="btn" onclick="location.reload()">Refresh the page</button></div>';}
+
+/* ================= Live mode: course sessions, files, waitlist and staff-added students ================= */
+var FILES_BUCKET="course-files";
+var KIND_LABEL={slides:"Slides",guide:"Guide",dataset:"Data",notebook:"Notebook",solution:"Solution",handout:"Handout",staff:"Staff only",file:"File"};
+var AUD_LABEL={student:"Students, from the class day",after:"Students, from the day after class",staff:"Staff only"};
+
+/* Today's date in Lagos as YYYY-MM-DD, the same clock the database uses to open sessions. */
+function lagosToday(){try{return new Date().toLocaleDateString("en-CA",{timeZone:"Africa/Lagos"});}catch(e){return new Date().toISOString().slice(0,10);}}
+function dayAfter(iso){var t=new Date(iso+"T12:00:00Z");t.setUTCDate(t.getUTCDate()+1);return t.toISOString().slice(0,10);}
+function longDate(iso){if(!iso)return "";var t=new Date(iso+"T12:00:00Z");return t.toLocaleDateString("en-GB",{weekday:"short",day:"numeric",month:"short",year:"numeric",timeZone:"UTC"});}
+function shortDate(iso){if(!iso)return "";var t=new Date(iso+"T12:00:00Z");return t.toLocaleDateString("en-GB",{weekday:"short",day:"numeric",month:"short",timeZone:"UTC"});}
+function lState(l){var t=lagosToday();return l.class_date>t?"locked":l.class_date===t?"today":"done";}
+function fmtSize(b){if(!b&&b!==0)return "";return b>=1048576?(b/1048576).toFixed(1)+" MB":Math.max(1,Math.round(b/1024))+" KB";}
+function safeName(n){return String(n).replace(/[^A-Za-z0-9._-]+/g,"_").replace(/^_+|_+$/g,"")||"file";}
+function pad2(n){return (n<10?"0":"")+n;}
+function sfolder(num){return num==null?"course":num===0?"start":"s"+pad2(num);}
+
+/* Which class a person sees for a course: their own enrollment, or the open class for staff previewing it. */
+function rMyClass(cid){var e=LV.enrollments.filter(function(x){return x.course_id===cid&&x.status==="active";})[0];
+  if(e)return {course:cid,cohort:e.cohort_id,student:true};
+  if(S.role==="teacher"&&LV.cohort)return {course:cid,cohort:LV.cohort.id,student:false};
+  return null;}
+async function rLoadLessons(cid,coh){return q(await sb.from("lessons").select("id,num,week,module,title,class_date,class_time").eq("course_id",cid).eq("cohort_id",coh).order("num",{ascending:true}));}
+async function rLoadLesson(id){
+  var c=q(await sb.from("lesson_content").select("body").eq("lesson_id",id).maybeSingle());
+  var a=q(await sb.from("lesson_answers").select("body").eq("lesson_id",id).maybeSingle());
+  var f=q(await sb.from("lesson_files").select("id,kind,title,path,size_bytes,audience,sort").eq("lesson_id",id).order("sort",{ascending:true}));
+  return {content:c&&c.body||null,answers:a&&a.body||null,files:f||[]};}
+async function rLoadCourseFiles(cid,coh){return q(await sb.from("lesson_files").select("id,lesson_id,kind,title,path,size_bytes,audience,sort").eq("course_id",cid).eq("cohort_id",coh).order("sort",{ascending:true}));}
+async function rLoadWaitlist(){return q(await sb.from("waitlist").select("id,course_id,full_name,email,phone,note,created_at").order("created_at",{ascending:false}));}
+
+/* Download a private file through a link that works for one hour. */
+async function rDownload(path,btn){
+  if(btn)btn.disabled=true;
+  try{var name=path.split("/").pop();
+    var r=await sb.storage.from(FILES_BUCKET).createSignedUrl(path,3600,{download:name});
+    if(r.error||!r.data)throw new Error(r.error?"This file is not open to you yet.":"Could not open the file.");
+    var a=document.createElement("a");a.href=r.data.signedUrl;a.rel="noopener";document.body.appendChild(a);a.click();setTimeout(function(){a.remove();},500);
+  }catch(e){toast(e.message||"Could not open the file.");}
+  if(btn)btn.disabled=false;}
+
+/* ---------- student: the course and its sessions ---------- */
+function rNextLesson(ls){var t=lagosToday();return ls.filter(function(l){return l.num>0&&l.class_date>=t;})[0]||null;}
+function rNextBox(c,ls){var nx=rNextLesson(ls);if(!nx)return '<p class="note">All sessions have taken place.</p>';
+  return '<a class="row nextcls" href="#learn-'+c.id+'-'+nx.num+'"><span class="dtile"><b>'+new Date(nx.class_date+"T12:00:00Z").getUTCDate()+'</b><span>'+shortDate(nx.class_date).split(" ").slice(-1)[0]+'</span></span><span class="grow"><span class="sub">'+(lState(nx)==="today"?"Today":shortDate(nx.class_date))+(nx.class_time?", "+esc(nx.class_time):"")+'</span><b>Session '+nx.num+': '+esc(nx.title)+'</b></span><span class="cgo" aria-hidden="true">&rarr;</span></a>';}
+function rLearnCourse(cid){
+  var c=course(cid)||{id:cid,name:cname(cid),color:"#7A5CD1"},cls=rMyClass(cid);
+  if(!cls)return '<div class="card"><h1>'+esc(c.name)+'</h1><p>You are not enrolled in this course.</p><a class="btn" href="#courses">Back to my courses</a></div>';
+  var key="lessons:"+cid+":"+cls.cohort,ls=rNeed(key,function(){return rLoadLessons(cid,cls.cohort);});
+  if(!ls)return rLoadingBox(esc(c.name))+rErr(key);
+  var h='<div class="head"><div><a class="flink" href="#'+(cls.student?"courses":"teach-content")+'">&larr; '+(cls.student?"My courses":"Content")+'</a><h1>'+esc(c.name)+'</h1><p class="note">'+esc(cohortName(cls.cohort))+' class'+(c.sched?' · '+esc(c.sched):'')+(cls.student?'':' · staff preview')+'</p></div></div>';
+  if(!ls.length)return h+'<div class="card"><p>The sessions for this class have not been added yet. Check back soon.</p></div>';
+  var real=ls.filter(function(l){return l.num>0;}),done=real.filter(function(l){return lState(l)==="done";}).length;
+  h+='<div class="grid2"><section class="card"><h2>Next class</h2>'+rNextBox(c,ls)+'</section><section class="card"><h2>Progress</h2><p><b>'+done+' of '+real.length+'</b> sessions done</p><div class="meter"><i style="width:'+(real.length?Math.round(done*100/real.length):0)+'%"></i></div><p class="note" style="margin-top:8px">Each session opens on its class day. Answers open the day after.</p></section></div>';
+  var groups=[];ls.forEach(function(l){var g=groups[groups.length-1];if(!g||g.module!==l.module)groups.push(g={module:l.module,items:[]});g.items.push(l);});
+  h+=groups.map(function(g){return '<section class="card"><h2>'+esc(g.module||"Sessions")+'</h2><div class="rows">'+g.items.map(function(l){var st=lState(l),open=st!=="locked"||!cls.student;
+    var pill=l.num===0?'<span class="pill good">Open</span>':st==="today"?'<span class="pill warn">Today</span>':st==="done"?'<span class="pill good">Open</span>':'<span class="pill">Opens '+shortDate(l.class_date)+'</span>';
+    var inner='<span class="snum">'+(l.num===0?"&#9733;":l.num)+'</span><span class="grow"><b>'+esc(l.title)+'</b><span class="sub">'+(l.num===0?"Read before your first class":shortDate(l.class_date)+(l.class_time?", "+esc(l.class_time):""))+'</span></span>'+pill;
+    return open?'<a class="row lrow" href="#learn-'+cid+'-'+l.num+'">'+inner+'</a>':'<div class="row lrow locked" aria-disabled="true">'+inner+'</div>';}).join("")+'</div></section>';}).join("");
+  return h;}
+
+function rList(items,ordered){if(!items||!items.length)return "";return '<'+(ordered?"ol":"ul")+' class="llist">'+items.map(function(x){return '<li>'+esc(x)+'</li>';}).join("")+'</'+(ordered?"ol":"ul")+'>';}
+function rSec(title,inner,id){return inner?'<section class="card lsec"'+(id?' id="'+id+'"':'')+'><h2>'+title+'</h2>'+inner+'</section>':"";}
+function rFileRows(files){if(!files.length)return "";
+  return '<div class="rows">'+files.map(function(f){return '<div class="row frow"><span class="fkind k-'+esc(f.kind)+'">'+esc(KIND_LABEL[f.kind]||"File")+'</span><span class="grow"><b>'+esc(f.title)+'</b><span class="sub">'+esc(f.path.split("/").pop())+(f.size_bytes?" · "+fmtSize(f.size_bytes):"")+'</span></span><button type="button" class="btn small" data-act="r-dl" data-id="'+esc(f.path)+'">Download</button></div>';}).join("")+'</div>';}
+function rLearnLesson(cid,num){
+  var c=course(cid)||{id:cid,name:cname(cid)},cls=rMyClass(cid);
+  if(!cls)return rLearnCourse(cid);
+  var key="lessons:"+cid+":"+cls.cohort,ls=rNeed(key,function(){return rLoadLessons(cid,cls.cohort);});
+  if(!ls)return rLoadingBox("Session")+rErr(key);
+  var l=ls.filter(function(x){return x.num===num;})[0];
+  if(!l)return '<div class="card"><p>We could not find that session.</p><a class="btn" href="#learn-'+cid+'">All sessions</a></div>';
+  var st=lState(l),i=ls.indexOf(l),prev=ls[i-1],next=ls[i+1];
+  var nav='<div class="lnav">'+(prev?'<a class="btn line small" href="#learn-'+cid+'-'+prev.num+'">&larr; '+(prev.num?"Session "+prev.num:"Before you start")+'</a>':'<span></span>')+
+    (next?'<a class="btn line small" href="#learn-'+cid+'-'+next.num+'">Session '+next.num+' &rarr;</a>':'')+'</div>';
+  var head='<div class="head"><div><a class="flink" href="#learn-'+cid+'">&larr; All sessions</a><span class="eyebrow" style="display:block;margin-top:8px">'+esc(l.module)+(l.num?' · Week '+l.week+' · Session '+l.num:'')+'</span><h1>'+esc(l.title)+'</h1>'+
+    (l.num?'<p class="note">'+longDate(l.class_date)+(l.class_time?", "+esc(l.class_time):"")+(st==="today"?' · <b>Today</b>':'')+'</p>':'')+'</div></div>';
+  if(st==="locked"&&cls.student)return head+'<div class="card"><p>This session opens on <b>'+longDate(l.class_date)+'</b>, the day of the class.</p></div>'+nav;
+  var dkey="lesson:"+l.id,dt=rNeed(dkey,function(){return rLoadLesson(l.id);});
+  if(!dt)return head+'<p class="note" role="status">Loading…</p>'+rErr(dkey);
+  var b=dt.content||{},h=head;
+  if(!cls.student&&st==="locked")h+='<p class="note demo">Staff preview. Students see this session from '+longDate(l.class_date)+'.</p>';
+  if(l.num===0){
+    h+=rSec("Welcome",b.intro?'<p>'+esc(b.intro)+'</p>':"")+rSec("Course files",rFileRows(dt.files))+
+      rSec("By the end of the course you will be able to",rList(b.outcomes,true))+
+      rSec("Set up before your first class",b.setup&&b.setup.length?'<div class="rows">'+b.setup.map(function(s){return '<div class="row"><span class="grow"><b>'+esc(s.item)+'</b><span class="sub">'+esc(s.details)+'</span></span></div>';}).join("")+'</div>':"")+
+      rSec("How you earn your certificate",b.grading?'<div class="tablewrap"><table><thead><tr><th>Part</th><th>Weight</th></tr></thead><tbody>'+b.grading.map(function(g){return '<tr><td>'+esc(g.part)+'</td><td class="num">'+g.weight+'%</td></tr>';}).join("")+'</tbody></table></div><p class="note" style="margin-top:8px">'+esc(b.certificate||"")+'</p>':"")+
+      rSec("Cheat sheets",b.cheats&&b.cheats.length?["Excel","DAX","pandas"].map(function(t){var rows=b.cheats.filter(function(x){return x.tool===t;});return rows.length?'<h3 style="margin:10px 0 6px">'+t+'</h3><div class="tablewrap"><table><thead><tr><th>Task</th><th>Formula or code</th><th>Notes</th></tr></thead><tbody>'+rows.map(function(x){return '<tr><td>'+esc(x.task)+'</td><td><code>'+esc(x.code)+'</code></td><td>'+esc(x.notes)+'</td></tr>';}).join("")+'</tbody></table></div>':"";}).join(""):"");
+    return h+nav;}
+  var ans=dt.answers,after=dayAfter(l.class_date);
+  h+=rSec("The story",(b.scenario?'<p class="lstory">'+esc(b.scenario).replace(/\n/g,"<br>")+'</p>':"")+(b.key_question?'<p class="lkq"><span class="note">Key question</span><b>'+esc(b.key_question)+'</b></p>':"")+(b.deliverable?'<p style="margin-top:12px"><span class="note">What you will make: </span><b>'+esc(b.deliverable)+'</b></p>':""))+
+    rSec("Files for this session",rFileRows(dt.files)+(b.files_from?'<p class="note" style="margin-top:8px">Use the files from <a href="#learn-'+cid+'-'+b.files_from+'">session '+b.files_from+'</a>.</p>':"")+(b.data_files&&b.data_files.length?'<p class="note" style="margin-top:8px">Data: '+b.data_files.map(esc).join("; ")+'</p>':""))+
+    rSec("Goals for today",rList(b.objectives))+
+    rSec("Class plan",rList(b.plan))+rSec("What we cover",rList(b.topics))+
+    rSec("Lab: step by step",rList(b.lab,true))+rSec("Practice exercises",rList(b.exercises))+rSec("Common mistakes",rList(b.mistakes))+
+    (b.rubric?rSec(esc(b.rubric.name)+": how it is marked",'<div class="tablewrap"><table><thead><tr><th>Criterion</th><th>Marks</th><th>Full marks look like</th><th>Partial credit</th><th>Needs work</th></tr></thead><tbody>'+b.rubric.rows.map(function(r){return '<tr><td><b>'+esc(r.criterion)+'</b></td><td class="num">'+esc(r.marks)+'</td><td>'+esc(r.full||"")+'</td><td>'+esc(r.partial||"")+'</td><td>'+esc(r.weak||"")+'</td></tr>';}).join("")+'</tbody></table></div>'):"")+
+    rSec("Quick quiz",b.quiz&&b.quiz.length?rList(b.quiz,true)+(ans?"":'<p class="note">Answers open on '+longDate(after)+'.</p>'):"")+
+    rSec("Take-home task",b.take_home?'<p>'+esc(b.take_home)+'</p>':"");
+  if(ans&&((ans.quiz&&ans.quiz.length)||(ans.checks&&ans.checks.length)))
+    h+=rSec("Answers",(ans.quiz&&ans.quiz.length?'<h3 style="margin-bottom:6px">Quiz</h3><div class="rows">'+ans.quiz.map(function(x){return '<div class="row"><span class="grow"><b>'+esc(x.q)+'</b><span class="sub">'+esc(x.a)+'</span></span></div>';}).join("")+'</div>':"")+
+      (ans.checks&&ans.checks.length?'<h3 style="margin:12px 0 6px">Check your numbers</h3><div class="tablewrap"><table><thead><tr><th>Question</th><th>Answer</th><th>How</th></tr></thead><tbody>'+ans.checks.map(function(x){return '<tr><td>'+esc(x.q)+'</td><td><b>'+esc(x.a)+'</b></td><td>'+esc(x.how)+'</td></tr>';}).join("")+'</tbody></table></div>':""),"answers");
+  else if(cls.student)h+='<section class="card"><h2>Answers</h2><p class="note">The answers and solution files open on '+longDate(after)+', the day after the class.</p></section>';
+  return h+nav;}
+function rLearn(){var p=(ui.lp||"").split("-"),cid=p[0],num=p.length>1?parseInt(p[1],10):null;
+  return num==null||isNaN(num)?rLearnCourse(cid):rLearnLesson(cid,num);}
+
+/* ---------- staff: content ---------- */
+function rManaged(){var cs=LV.courseRows.length?LV.courseRows:S.courses.map(function(c){return {id:c.id,name:c.name,enroll_status:c.wait?"waitlist":"open"};});
+  return LV.isSuper?cs:cs.filter(function(c){return LV.myCourses.indexOf(c.id)>=0;});}
+function rContent(){
+  var mine=rManaged(),cid=ui.ccid&&mine.some(function(c){return c.id===ui.ccid;})?ui.ccid:(mine.filter(function(c){return c.enroll_status==="open";})[0]||mine[0]||{}).id;
+  var h='<div class="head"><div><h1>Course content</h1><p class="note">Sessions, slides, data and solutions your students see.</p></div>'+rRefresh()+'</div>';
+  if(!cid||!LV.cohort)return h+'<p class="note">No course or open class to manage yet.</p>';
+  ui.ccid=cid;var coh=LV.cohort.id;
+  var lkey="lessons:"+cid+":"+coh,fkey="cfiles:"+cid+":"+coh,ls=rNeed(lkey,function(){return rLoadLessons(cid,coh);}),fs=rNeed(fkey,function(){return rLoadCourseFiles(cid,coh);});
+  h+='<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end"><label class="fld" style="min-width:240px">Course<select id="r-content-course">'+mine.map(function(c){return '<option value="'+esc(c.id)+'"'+(c.id===cid?" selected":"")+'>'+esc(c.name)+'</option>';}).join("")+'</select></label>'+
+    '<span class="note" style="padding-bottom:10px">Class: <b>'+esc(LV.cohort.name)+'</b></span><a class="btn line" href="#learn-'+esc(cid)+'" style="margin-bottom:2px">See it as a student</a></div>';
+  var im=ui.imp||{};
+  h+='<section class="card"><h2>Import a course pack</h2><p class="note">Choose the course pack .zip. It adds every session, its notes and all files in one go. Running it again updates what is there and does not make copies.</p>'+
+    (im.busy?'<p role="status" aria-live="polite"><b>'+esc(im.msg||"Working…")+'</b></p><div class="meter"><i style="width:'+(im.total?Math.round(im.done*100/im.total):3)+'%"></i></div>':
+      '<label class="fld" style="max-width:420px">Course pack (.zip)<input type="file" id="r-pack" accept=".zip,application/zip"></label>'+(im.msg?'<p class="'+(im.err?"ferr":"note")+'" role="status">'+esc(im.msg)+'</p>':''))+'</section>';
+  if(!ls||!fs)return h+rLoadingBox("Sessions").replace("<h1>","<h2>").replace("</h1>","</h2>")+rErr(lkey)+rErr(fkey);
+  var byL={};fs.forEach(function(f){var k=f.lesson_id||"course";(byL[k]=byL[k]||[]).push(f);});
+  var up=ui.up||{};
+  var fileList=function(list){return (list||[]).map(function(f){return '<div class="row frow"><span class="fkind k-'+esc(f.kind)+'">'+esc(KIND_LABEL[f.kind]||"File")+'</span><span class="grow"><b>'+esc(f.title)+'</b><span class="sub">'+esc(AUD_LABEL[f.audience]||f.audience)+(f.size_bytes?" · "+fmtSize(f.size_bytes):"")+'</span></span><button type="button" class="btn small line" data-act="r-dl" data-id="'+esc(f.path)+'">Open</button><button type="button" class="btn small line" data-act="r-file-del" data-id="'+esc(f.id)+'">Remove</button></div>';}).join("");};
+  var upForm=function(lid,num){var on=up.lid===lid;return on?'<form class="f upform" data-form="r-upload" data-lid="'+esc(lid||"")+'" data-num="'+(num==null?"":num)+'" novalidate>'+
+      '<label class="fld wide">File<input type="file" name="file" required></label><label class="fld wide">Title<input type="text" name="title" placeholder="For example: Slides for session '+(num||1)+'"></label>'+
+      '<label class="fld">Type<select name="kind">'+["slides","guide","dataset","notebook","solution","handout","file","staff"].map(function(k){return '<option value="'+k+'">'+KIND_LABEL[k]+'</option>';}).join("")+'</select></label>'+
+      '<label class="fld">Who can open it<select name="audience">'+["student","after","staff"].map(function(k){return '<option value="'+k+'">'+AUD_LABEL[k]+'</option>';}).join("")+'</select></label>'+
+      '<button class="btn"'+(up.busy?" disabled":"")+'>'+(up.busy?"Uploading…":"Upload")+'</button><button type="button" class="btn line" data-act="r-up-cancel">Cancel</button></form>':
+    '<button type="button" class="btn small ghost" data-act="r-up-open" data-id="'+esc(lid||"course")+'">Add a file</button>';};
+  h+='<section class="card"><h2>Course files</h2><p class="note">Files for the whole course, not one session.</p><div class="rows">'+fileList(byL.course)+'</div>'+upForm(null,null)+'</section>';
+  if(!ls.length)return h+'<div class="card"><p>No sessions yet. Import the course pack above.</p></div>';
+  h+='<section class="card"><h2>Sessions</h2><div class="rows">'+ls.map(function(l){var list=byL[l.id]||[],st=lState(l);
+    return '<details class="mod sess"'+(up.lid===l.id?" open":"")+'><summary><span class="snum">'+(l.num===0?"&#9733;":l.num)+'</span><span class="grow"><b>'+esc(l.title)+'</b><span class="sub">'+(l.num?shortDate(l.class_date)+" · ":"")+list.length+' file'+(list.length===1?"":"s")+'</span></span>'+(st==="today"?'<span class="pill warn">Today</span>':st==="done"?'<span class="pill good">Open to students</span>':'<span class="pill">Opens '+shortDate(l.class_date)+'</span>')+'</summary>'+
+      '<div class="rows" style="margin-top:8px">'+fileList(list)+'</div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">'+upForm(l.id,l.num)+'<a class="btn small line" href="#learn-'+esc(cid)+'-'+l.num+'">Preview</a></div></details>';}).join("")+'</div></section>';
+  return h;}
+
+/* Read the course pack zip in the browser and load it into the database and file storage. */
+var ffLoad=null;
+function rLoadZipLib(){if(window.fflate)return Promise.resolve();if(ffLoad)return ffLoad;
+  ffLoad=new Promise(function(res,rej){var s=document.createElement("script");s.src="vendor/fflate.js";s.onload=function(){res();};s.onerror=function(){ffLoad=null;rej(new Error("Could not load the zip reader. Check your connection."));};document.head.appendChild(s);});
+  return ffLoad;}
+var MIME={pdf:"application/pdf",pptx:"application/vnd.openxmlformats-officedocument.presentationml.presentation",xlsx:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",docx:"application/vnd.openxmlformats-officedocument.wordprocessingml.document",csv:"text/csv",ipynb:"application/x-ipynb+json",json:"application/json",png:"image/png",jpg:"image/jpeg",jpeg:"image/jpeg",zip:"application/zip",mp4:"video/mp4",txt:"text/plain"};
+function mimeOf(name){return MIME[String(name).split(".").pop().toLowerCase()]||"application/octet-stream";}
+async function rImport(file){
+  var im=ui.imp={busy:true,done:0,total:1,msg:"Reading the pack…"};render();
+  try{
+    await rLoadZipLib();
+    var z=window.fflate.unzipSync(new Uint8Array(await file.arrayBuffer()));
+    if(!z["manifest.json"])throw new Error("This zip is not a course pack (manifest.json is missing).");
+    var m=JSON.parse(window.fflate.strFromU8(z["manifest.json"]));
+    if(!m.course_id||!m.cohort_id||!Array.isArray(m.lessons))throw new Error("The course pack is missing its course or sessions.");
+    if(!rManaged().some(function(c){return c.id===m.course_id;}))throw new Error("You do not manage the course in this pack.");
+    im.total=m.lessons.length+m.files.length+2;im.msg="Saving "+m.lessons.length+" sessions…";render();
+    var rows=m.lessons.map(function(l){return {course_id:m.course_id,cohort_id:m.cohort_id,num:l.num,week:l.week,module:l.module||"",title:l.title,class_date:l.class_date,class_time:l.class_time||null};});
+    var saved=q(await sb.from("lessons").upsert(rows,{onConflict:"course_id,cohort_id,num"}).select("id,num"));
+    var idOf={};saved.forEach(function(x){idOf[x.num]=x.id;});
+    q(await sb.from("lesson_content").upsert(m.lessons.map(function(l){return {lesson_id:idOf[l.num],body:l.body||{}};}),{onConflict:"lesson_id"}));
+    q(await sb.from("lesson_answers").upsert(m.lessons.map(function(l){return {lesson_id:idOf[l.num],body:l.answers||{}};}),{onConflict:"lesson_id"}));
+    im.done=m.lessons.length;render();
+    var failed=[];
+    for(var i=0;i<m.files.length;i++){var f=m.files[i],bytes=z[f.zip];
+      im.msg="Uploading file "+(i+1)+" of "+m.files.length+": "+f.path.split("/").pop();render();
+      if(!bytes){failed.push(f.path);continue;}
+      var u=await sb.storage.from(FILES_BUCKET).upload(f.path,new Blob([bytes],{type:mimeOf(f.path)}),{upsert:true,contentType:mimeOf(f.path)});
+      if(u.error){failed.push(f.path+" ("+u.error.message+")");continue;}
+      var r=await sb.from("lesson_files").upsert({course_id:m.course_id,cohort_id:m.cohort_id,lesson_id:f.lesson==null?null:idOf[f.lesson]||null,kind:f.kind,title:f.title,path:f.path,size_bytes:f.size||bytes.length,audience:f.audience,sort:f.sort||i},{onConflict:"path"});
+      if(r.error)failed.push(f.path+" ("+r.error.message+")");
+      im.done++;}
+    ui.imp={msg:failed.length?"Done, but "+failed.length+" file(s) did not upload: "+failed.slice(0,3).join(", ")+(failed.length>3?"…":"")+". Run the import again to retry.":"Done. "+m.lessons.length+" sessions and "+m.files.length+" files are in place.",err:!!failed.length};
+    ui.ccid=m.course_id;
+  }catch(e){ui.imp={msg:e.message||"The import stopped. Please try again.",err:true};}
+  rStale();render();}
+async function rUpload(f){
+  var inp=f.elements.file,file=inp&&inp.files&&inp.files[0],up=ui.up;
+  if(!file){toast("Choose a file first");return;}
+  if(file.size>50*1024*1024){toast("Files must be 50 MB or smaller");return;}
+  var cid=ui.ccid,coh=LV.cohort.id,num=f.dataset.num===""?null:Number(f.dataset.num),path=cid+"/"+coh+"/"+sfolder(num)+"/"+Date.now().toString(36)+"-"+safeName(file.name);
+  up.busy=true;render();
+  try{
+    var u=await sb.storage.from(FILES_BUCKET).upload(path,file,{upsert:false,contentType:file.type||mimeOf(file.name)});
+    if(u.error)throw new Error(u.error.message);
+    var r=await sb.from("lesson_files").insert({course_id:cid,cohort_id:coh,lesson_id:f.dataset.lid||null,kind:f.elements.kind.value,title:(f.elements.title.value||"").trim()||file.name,path:path,size_bytes:file.size,audience:f.elements.audience.value,sort:1000});
+    if(r.error){await sb.storage.from(FILES_BUCKET).remove([path]);throw new Error(r.error.message);}
+    ui.up=null;rStale();render();toast("File added");
+  }catch(e){up.busy=false;render();toast(e.message||"Upload failed");}}
+async function rFileDelete(id){
+  var all=RC["cfiles:"+ui.ccid+":"+(LV.cohort&&LV.cohort.id)],f=(all&&all.data||[]).filter(function(x){return x.id===id;})[0];
+  if(!f||!window.confirm("Remove "+f.title+"? Students will no longer see it."))return;
+  var r=await sb.from("lesson_files").delete().eq("id",id);
+  if(r.error){toast(r.error.message);return;}
+  await sb.storage.from(FILES_BUCKET).remove([f.path]);
+  rStale();render();toast("File removed");}
+
+/* ---------- staff: waitlist ---------- */
+function rWaitRows(){var w=RC.waitlist&&RC.waitlist.data||[],cf=ui.rwf||"all";return w.filter(function(x){return cf==="all"||x.course_id===cf;});}
+function rWaitlistPage(){
+  var w=rNeed("waitlist",rLoadWaitlist);if(!w)return rLoadingBox("Waitlist")+rErr("waitlist");
+  var ids=[];w.forEach(function(x){if(ids.indexOf(x.course_id)<0)ids.push(x.course_id);});
+  var list=rWaitRows(),cf=ui.rwf||"all",counts={};w.forEach(function(x){counts[x.course_id]=(counts[x.course_id]||0)+1;});
+  return '<div class="head"><div><h1>Waitlist</h1><p class="note">People waiting for a course to open.</p></div><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end">'+
+    '<label class="fld" style="min-width:200px">Course<select id="r-wait-filter"><option value="all">All courses ('+w.length+')</option>'+ids.map(function(id){return '<option value="'+esc(id)+'"'+(cf===id?" selected":"")+'>'+esc(cname(id))+' ('+counts[id]+')</option>';}).join("")+'</select></label>'+
+    '<button type="button" class="btn line" data-act="r-wait-csv"'+(list.length?"":" disabled")+'>Download CSV</button>'+rRefresh()+'</div></div>'+
+    (list.length?'<div class="tablewrap"><table><thead><tr><th>Name</th><th>Email</th><th>Phone</th><th>Course</th><th>Joined</th><th>Note</th>'+(LV.isSuper?'<th></th>':'')+'</tr></thead><tbody>'+
+      list.map(function(x){return '<tr><td><b>'+esc(x.full_name)+'</b></td><td>'+esc(x.email)+'</td><td>'+esc(x.phone)+'</td><td>'+esc(cname(x.course_id))+'</td><td>'+d(x.created_at)+'</td><td>'+esc(x.note||"")+'</td>'+(LV.isSuper?'<td><button type="button" class="btn small line" data-act="r-wait-del" data-id="'+esc(x.id)+'">Remove</button></td>':'')+'</tr>';}).join("")+
+      '</tbody></table></div>':'<p class="note">Nobody is on the waitlist yet.</p>');}
+function rCsvDownload(rows,name){
+  var csv=rows.map(function(r){return r.map(function(v){v=v==null?"":String(v);return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;}).join(",");}).join("\n");
+  var a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["﻿"+csv],{type:"text/csv"}));a.download=name;document.body.appendChild(a);a.click();
+  setTimeout(function(){URL.revokeObjectURL(a.href);a.remove();},800);}
+async function rWaitJoin(f){
+  var w=ui.wl;if(!wlCheck(f)){render();var fe=document.querySelector(".bad");if(fe)fe.focus();return;}
+  w.busy=true;render();
+  var r=await sb.from("waitlist").insert({course_id:f.dataset.id,full_name:w.name,email:w.email.toLowerCase(),phone:w.phone,note:w.note||null});
+  w.busy=false;
+  if(r.error&&!/duplicate|unique|23505/i.test(r.error.message+(r.error.code||""))){w.err={form:"We could not save your details. Please try again."};render();return;}
+  w.done=true;render();toast("You are on the waitlist");}
+
+/* ---------- staff: add a student who paid outside the website ---------- */
+function rAddStudentCard(){
+  var a=ui.add||{},open=rManaged().filter(function(c){return c.enroll_status!=="waitlist";});
+  if(!open.length)return "";
+  if(a.result){var x=a.result;
+    return '<section class="card addres"><h2>'+esc(x.full_name)+' is on '+esc(x.course)+'</h2>'+
+      (x.created?'<p>We made an account for <b>'+esc(x.email)+'</b>. Send them these login details:</p><div class="cred"><div><span class="note">Website</span><b>'+esc(location.origin)+'</b></div><div><span class="note">Email</span><b>'+esc(x.email)+'</b></div><div><span class="note">Temporary password</span><b><code id="temp-pass">'+esc(x.password)+'</code></b></div></div>'+
+        '<p class="note">They should change the password on My account after logging in. This password is shown only once.</p><button type="button" class="btn line small" data-act="r-copy-login">Copy login details</button>':
+        '<p><b>'+esc(x.email)+'</b> already had an account. They can log in with their own password and will see the course now.</p>')+
+      '<div style="margin-top:10px"><button type="button" class="btn" data-act="r-add-again">Add another student</button></div></section>';}
+  return '<section class="card"><h2>Add a student</h2><p class="note">For students who paid you directly. They get access to the course at once.</p>'+(a.err?'<p class="ferr" role="alert">'+esc(a.err)+'</p>':'')+
+    '<form data-form="r-add-student" class="f" novalidate><label class="fld wide">Full name<input type="text" name="full_name" value="'+esc(a.full_name||"")+'" autocomplete="off"></label>'+
+    '<label class="fld">Email<input type="email" name="email" value="'+esc(a.email||"")+'" autocomplete="off" inputmode="email"></label><label class="fld">Phone (WhatsApp)<input type="text" name="phone" value="'+esc(a.phone||"")+'" inputmode="tel"></label>'+
+    '<label class="fld">Course<select name="course_id">'+open.map(function(c){return '<option value="'+esc(c.id)+'">'+esc(c.name)+'</option>';}).join("")+'</select></label>'+
+    '<label class="fld">Amount paid (₦)<input type="number" name="amount" min="0" step="500" value="'+esc(a.amount!=null?a.amount:(course(open[0].id)||{fee:0}).fee)+'"></label>'+
+    '<button class="btn wide"'+(a.busy?" disabled":"")+'>'+(a.busy?"Adding…":"Add student")+'</button></form></section>';}
+async function rAddStudent(f,v){
+  var a=ui.add={full_name:v("full_name"),email:v("email"),phone:v("phone"),amount:v("amount"),busy:true};render();
+  try{var r=await callFn("add-student",{full_name:a.full_name,email:a.email,phone:a.phone,course_id:f.elements.course_id.value,amount_naira:Number(a.amount)||0});
+    ui.add={result:r};rStale("enrolls");rStale("pays");}
+  catch(e){a.busy=false;a.err=e.message;}
+  render();}
 
 if(REAL){S=seed();S.teacher={name:"Mudathir M. Salahudeen"};rInit();}
 else if(WANT_LIVE){S=seed();S.teacher={name:"Mudathir M. Salahudeen"};persist=function(){};["login","staff-login","enrol"].forEach(function(k){VIEWS[k]=rOffline;});render();}

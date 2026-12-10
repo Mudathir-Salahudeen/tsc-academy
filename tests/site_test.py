@@ -23,6 +23,8 @@ MOCK_PS = open(os.path.join(HERE, "mock-paystack.js")).read()
 LIVE_CFG = 'window.TSC_CONFIG={supabaseUrl:"https://mock.supabase.co",supabaseKey:"sb_publishable_test",testMode:true};'
 DEMO_CFG = 'window.TSC_CONFIG={supabaseUrl:"",supabaseKey:"",testMode:true};'
 CHROME = shutil.which("google-chrome") or None
+PACK = os.environ.get("TSC_PACK", "/home/claude/pack/TSC_Data_Analysis_Course_Pack.zip")
+PACK_FILES = len(json.load(open(os.path.join(os.path.dirname(PACK), "manifest.json")))["files"]) if os.path.exists(PACK) else 0
 
 results = []
 
@@ -36,7 +38,7 @@ async def new_page(browser, cfg, width=1300, mobile=False, supabase_lib="mock"):
     ctx = await browser.new_context(viewport={"width": width, "height": 860}, is_mobile=mobile, has_touch=mobile)
     page = await ctx.new_page()
     errors = []
-    page.on("pageerror", lambda e: errors.append(str(e)))
+    page.on("pageerror", lambda e: errors.append(str(e) + " @ " + (e.stack or "")[:300]))
     await page.route("**/config.js", lambda r: r.fulfill(body=cfg, content_type="application/javascript"))
     if supabase_lib == "mock":
         await page.route("**/vendor/supabase-js.js", lambda r: r.fulfill(body=MOCK_SB, content_type="application/javascript"))
@@ -74,6 +76,43 @@ async def live_tests(browser):
     check("live: the site talks to the configured Supabase project", (await page.evaluate("window.__mockClientArgs"))[0] == "https://mock.supabase.co")
     footer = await text(page, "footer")
     check("live: no demo wording in the footer", "Prototype" not in footer and "Reset example data" not in footer, footer[-120:])
+
+    # Courses that are not open show no price and offer the waitlist
+    await go(page, "catalog")
+    ml_card = await text(page, "article.ccard:has(a[href='#course-ml'])")
+    check("waitlist: a closed course shows no price", "₦" not in ml_card and "Waitlist" in ml_card, ml_card)
+    da_card = await text(page, "article.ccard:has(a[href='#course-da'])")
+    check("catalog: Data Analysis shows its price and length", "₦100,000" in da_card and "8 weeks" in da_card, da_card)
+    await go(page, "course-da")
+    check("course page: Data Analysis shows the real class days", "Mondays to Wednesdays" in await text(page, "main"))
+    await go(page, "course-ml")
+    check("course page: a closed course says it is not open", "Not open yet" in await text(page, "aside") and "₦" not in await text(page, "aside"))
+    await page.click("#enrol-course")
+    await page.wait_for_timeout(300)
+    check("waitlist: the button opens the waitlist form", (await page.evaluate("location.hash")) == "#waitlist-ml")
+    await page.click("#wl-submit")
+    await page.wait_for_timeout(250)
+    check("waitlist: an empty form is refused", await page.locator(".lform .ferr").count() >= 3)
+    await page.fill("#wl-name", "Halima Usman")
+    await page.fill("#wl-email", "Halima@example.com")
+    await page.fill("#wl-phone", "08037778888")
+    await page.click("#wl-submit")
+    await page.wait_for_timeout(500)
+    check("waitlist: joining shows a thank-you", "You are on the list" in await text(page, ".lform"))
+    d = await db(page)
+    check("waitlist: the details are saved", any(w["email"] == "halima@example.com" and w["course_id"] == "ml" for w in d["waitlist"]), d["waitlist"])
+    await page.evaluate("location.hash='course-ml'")
+    await page.wait_for_timeout(300)
+    await page.click("#enrol-course")
+    await page.wait_for_timeout(300)
+    await page.fill("#wl-name", "Halima Usman")
+    await page.fill("#wl-email", "halima@example.com")
+    await page.fill("#wl-phone", "08037778888")
+    await page.click("#wl-submit")
+    await page.wait_for_timeout(500)
+    check("waitlist: joining twice is fine and saves one row", "You are on the list" in await text(page, ".lform") and len((await db(page))["waitlist"]) == 1)
+    await go(page, "enrol")
+    check("enroll: closed courses are not offered", await page.locator(".enopt[data-id=ml]").count() == 0 and await page.locator(".enopt[data-id=da]").count() == 1)
 
     # A new visitor enrolls and pays
     await go(page, "enrol")
@@ -187,7 +226,7 @@ async def live_tests(browser):
 
     # A visitor whose email already has an account
     await go(page, "enrol")
-    await page.click(".enopt[data-id=ml]")
+    await page.click(".enopt[data-id=dv]")
     await page.click("#en-next")
     await page.wait_for_timeout(250)
     await page.fill("#en-name", "Musa Ibrahim")
@@ -221,7 +260,7 @@ async def live_tests(browser):
     await page.click("#login-submit")
     await page.wait_for_timeout(900)
     tabs = await page.locator("#tabs a").all_inner_texts()
-    check("super admin: sees all staff tabs", tabs == ["Overview", "Payments", "Students", "Courses", "Admins", "My account"], tabs)
+    check("super admin: sees all staff tabs", tabs == ["Overview", "Payments", "Students", "Content", "Waitlist", "Courses", "Admins", "My account"], tabs)
     ov = await text(page, "main")
     check("super admin: overview counts students and fees", "2" in ov and "₦200,000" in ov, ov[:300])
     await go(page, "teach-payments", 700)
@@ -231,6 +270,7 @@ async def live_tests(browser):
     check("super admin: payments filter", await page.locator("main table tbody tr").count() == 2)
     await go(page, "teach-students", 700)
     check("super admin: students list", await page.locator("main table tbody tr").count() == 2)
+    check("super admin: the Add a student form shows", await page.locator("form[data-form=r-add-student]").count() == 1)
     async with page.expect_download() as dl:
         await page.click("#csv-btn")
     download = await dl.value
@@ -254,6 +294,78 @@ async def live_tests(browser):
     await page.click("form[data-form=r-staff] button.btn.wide")
     await page.wait_for_timeout(400)
     check("super admin: unknown emails are explained", "No account uses that email" in await text(page, "#toast"))
+    # Course content: import the course pack
+    await go(page, "teach-content", 800)
+    check("content: the import box shows", await page.locator("#r-pack").count() == 1)
+    await page.set_input_files("#r-pack", PACK)
+    await page.wait_for_function("document.querySelector('main') && /Done\\./.test(document.querySelector('main').innerText)", timeout=60000)
+    d = await db(page)
+    check("content: 25 sessions imported", len(d["lessons"]) == 25, len(d["lessons"]))
+    check("content: every file uploaded", len(d["objects"]) == len(d["lesson_files"]) == PACK_FILES, (len(d["objects"]), len(d["lesson_files"])))
+    check("content: session notes and answers saved", len(d["lesson_content"]) == 25 and len(d["lesson_answers"]) == 25)
+    await page.set_input_files("#r-pack", PACK)
+    await page.wait_for_function("document.querySelector('main') && /Done\\./.test(document.querySelector('main').innerText)", timeout=60000)
+    d = await db(page)
+    check("content: importing again makes no copies", len(d["lessons"]) == 25 and len(d["lesson_files"]) == PACK_FILES)
+    check("content: sessions are listed", await page.locator("details.sess").count() == 25)
+    await page.locator("details.sess").nth(4).locator("summary").click()
+    await page.locator("details.sess").nth(4).locator("[data-act=r-up-open]").click()
+    await page.wait_for_timeout(200)
+    await page.set_input_files("form[data-form=r-upload] input[name=file]", {"name": "S4 slides.pptx", "mimeType": "application/octet-stream", "buffer": b"pptx-bytes"})
+    await page.fill("form[data-form=r-upload] input[name=title]", "Slides for session 4")
+    await page.click("form[data-form=r-upload] button.btn:not(.line)")
+    await page.wait_for_timeout(700)
+    d = await db(page)
+    added = [f for f in d["lesson_files"] if f["title"] == "Slides for session 4"]
+    check("content: staff can add a file to one session", len(added) == 1 and added[0]["path"].startswith("da/2026-12/s04/"), added)
+
+    # Add a student who paid directly
+    await go(page, "teach-students", 700)
+    await page.fill("form[data-form=r-add-student] input[name=full_name]", "Zainab Abdulrashid")
+    await page.fill("form[data-form=r-add-student] input[name=email]", "zainab@example.com")
+    await page.fill("form[data-form=r-add-student] input[name=phone]", "08039990000")
+    await page.click("form[data-form=r-add-student] button")
+    await page.wait_for_timeout(700)
+    res = await text(page, ".addres")
+    check("add student: a new account gets a temporary password", "Temporary password" in res and "zainab@example.com" in res, res)
+    d = await db(page)
+    check("add student: the student is enrolled with an offline payment", any(e["course_id"] == "da" for e in d["enrollments"] if e["user_id"] == [p for p in d["profiles"] if p["email"] == "zainab@example.com"][0]["id"]) and any(p["channel"] == "offline" for p in d["payments"]))
+
+    # Waitlist page
+    await go(page, "teach-waitlist", 700)
+    check("waitlist page: shows who is waiting", "Halima Usman" in await text(page, "main table"))
+    async with page.expect_download() as dl:
+        await page.click("[data-act=r-wait-csv]")
+    check("waitlist page: downloads as CSV", (await dl.value).suggested_filename == "tsc-waitlist.csv")
+    await logout(page)
+
+    # The student sees their classes
+    await go(page, "login")
+    await page.fill("#login-email", "musa@example.com")
+    await page.fill("#login-pass", "secret123")
+    await page.click("#login-submit")
+    await page.wait_for_timeout(900)
+    check("classes: the dashboard shows the next class", "Next class" in await text(page, "main"))
+    await go(page, "learn-da", 800)
+    rows = await page.locator(".lrow").count()
+    locked = await page.locator(".lrow.locked").count()
+    today = await page.evaluate("window.__mockToday()")
+    past = sum(1 for l in d["lessons"] if l["class_date"] <= today)
+    check("classes: all 25 sessions listed", rows == 25, rows)
+    check("classes: only sessions up to today are open", locked == 25 - past, (locked, past))
+    await go(page, "learn-da-1", 800)
+    s1 = await text(page, "main")
+    check("classes: session 1 shows the story, lab and files", "Arewa Mart" in s1 and "Lab: step by step" in s1 and "Practice guide" in s1, s1[:300])
+    check("classes: session 1 answers are open after the class day", "Check your numbers" in s1 and "84,041,850" in s1)
+    await page.locator("main [data-act=r-dl]").first.click()
+    await page.wait_for_timeout(400)
+    d = await db(page)
+    check("classes: a file downloads through a private link", any(c[0] == "signed" for c in d["calls"]))
+    last = max(l["num"] for l in d["lessons"])
+    await go(page, f"learn-da-{last}", 800)
+    check("classes: a future session stays closed", "opens on" in await text(page, "main"))
+    await go(page, "learn-da-0", 800)
+    check("classes: the start page has setup and cheat sheets", "Set up before your first class" in await text(page, "main") and "XLOOKUP" in await text(page, "main"))
     await logout(page)
 
     # Course admin
@@ -263,10 +375,10 @@ async def live_tests(browser):
     await page.click("#login-submit")
     await page.wait_for_timeout(900)
     tabs = await page.locator("#tabs a").all_inner_texts()
-    check("admin: no Payments or Admins tab", tabs == ["Overview", "Students", "Courses", "My account"], tabs)
+    check("admin: no Payments or Admins tab", tabs == ["Overview", "Students", "Content", "Waitlist", "Courses", "My account"], tabs)
     await go(page, "teach-students", 700)
     rows = await page.locator("main table tbody tr").all_inner_texts()
-    check("admin: sees only students on their course", len(rows) == 1 and "Data Analysis" in rows[0], rows)
+    check("admin: sees only students on their course", len(rows) == 2 and all("Data Analysis" in r for r in rows), rows)
     await go(page, "teach-courses", 700)
     check("admin: sees only their course, read only", await page.locator("main .row").count() == 1 and await page.locator("form[data-form=r-course]").count() == 0)
     await go(page, "teach-admins", 500)
@@ -289,7 +401,7 @@ async def live_tests(browser):
     await page.click("#login-submit")
     await page.wait_for_timeout(900)
     over = []
-    for h in ["teach-overview", "teach-payments", "teach-students", "teach-courses", "teach-admins", "account"]:
+    for h in ["teach-overview", "teach-payments", "teach-students", "teach-content", "teach-waitlist", "teach-courses", "teach-admins", "account", "learn-da", "learn-da-1", "learn-da-0"]:
         await go(page, h, 700)
         w = await page.evaluate("document.documentElement.scrollWidth-innerWidth")
         if w > 0:

@@ -70,7 +70,8 @@ await test("ten starting courses and one open cohort", async () => {
   const c = await db.query("select count(*)::int n from public.courses");
   assert.equal(c.rows[0].n, 10);
   const h = await db.query("select name from public.cohorts where is_open");
-  assert.equal(h.rows[0].name, "January 2027");
+  assert.equal(h.rows.length, 1);
+  assert.equal(h.rows[0].name, "December 2026");
 });
 
 await test("visitors can read courses but not profiles or payments", async () => {
@@ -192,6 +193,75 @@ await test("the access helpers are not reachable through the public API", async 
   );
   assert.equal(r.rows[0].n, 0);
   await fails(as("anon", null, "select public.set_staff('x@example.com', 'admin', '{}')"), /permission denied/);
+});
+
+await test("only Data Analysis is open; the rest are on a waitlist", async () => {
+  const r = await as("anon", null, "select id from public.courses where enroll_status = 'open'");
+  assert.deepEqual(r.rows.map((x) => x.id), ["da"]);
+  const w = await as("anon", null, "select count(*)::int n from public.courses where enroll_status = 'waitlist'");
+  assert.equal(w.rows[0].n, 8); // Programming for Kids was hidden by an earlier test
+});
+
+await test("anyone can join a waitlist once, and only staff can read it", async () => {
+  await as("anon", null, "insert into public.waitlist (course_id, full_name, email, phone) values ('ml', 'Musa Bello', 'musa@example.com', '08030000000')");
+  await fails(as("anon", null, "insert into public.waitlist (course_id, full_name, email, phone) values ('ml', 'Musa Bello', 'MUSA@example.com', '08030000000')"), /duplicate|unique/);
+  await fails(as("anon", null, "insert into public.waitlist (course_id, full_name, email, phone) values ('ml', 'Musa Bello', 'not-an-email', '08030000000')"), /check/);
+  const a = await as("anon", null, "select * from public.waitlist");
+  assert.equal(a.rows.length, 0);
+  const b = await as("authenticated", U.bob, "select * from public.waitlist");
+  assert.equal(b.rows.length, 0);
+  const s = await as("authenticated", U.sam, "select email from public.waitlist");
+  assert.deepEqual(s.rows.map((x) => x.email), ["musa@example.com"]);
+});
+
+const today = "private.lagos_today()";
+await test("sessions open on their class day and answers the day after", async () => {
+  await as("service_role", null, "insert into public.enrollments (user_id, course_id, cohort_id) values ($1, 'da', '2026-12')", [U.alice]);
+  await db.exec(`
+    insert into public.lessons (course_id, cohort_id, num, title, class_date) values
+      ('da','2026-12',1,'Past class', ${today} - 2),
+      ('da','2026-12',2,'Today class', ${today}),
+      ('da','2026-12',3,'Future class', ${today} + 3);
+    insert into public.lesson_content (lesson_id, body) select id, jsonb_build_object('t', title) from public.lessons;
+    insert into public.lesson_answers (lesson_id, body) select id, jsonb_build_object('a', title) from public.lessons;
+    insert into public.lesson_files (course_id, cohort_id, lesson_id, title, path, audience) values
+      ('da','2026-12',(select id from public.lessons where num=1),'S1 data','da/2026-12/s01/data.xlsx','student'),
+      ('da','2026-12',(select id from public.lessons where num=1),'S1 answers','da/2026-12/s01/solution.ipynb','after'),
+      ('da','2026-12',(select id from public.lessons where num=2),'S2 answers','da/2026-12/s02/solution.ipynb','after'),
+      ('da','2026-12',(select id from public.lessons where num=3),'S3 data','da/2026-12/s03/data.xlsx','student'),
+      ('da','2026-12',null,'Handout','da/2026-12/course/handout.pdf','student'),
+      ('da','2026-12',null,'Teaching guide','da/2026-12/staff/guide.docx','staff');
+    insert into storage.objects (bucket_id, name) select 'course-files', path from public.lesson_files;`);
+  const outline = await as("authenticated", U.alice, "select num from public.lessons order by num");
+  assert.deepEqual(outline.rows.map((x) => x.num), [1, 2, 3]);
+  const content = await as("authenticated", U.alice, "select l.num from public.lesson_content c join public.lessons l on l.id = c.lesson_id order by 1");
+  assert.deepEqual(content.rows.map((x) => x.num), [1, 2]);
+  const ans = await as("authenticated", U.alice, "select l.num from public.lesson_answers a join public.lessons l on l.id = a.lesson_id");
+  assert.deepEqual(ans.rows.map((x) => x.num), [1]);
+  const files = await as("authenticated", U.alice, "select title from public.lesson_files order by title");
+  assert.deepEqual(files.rows.map((x) => x.title), ["Handout", "S1 answers", "S1 data"]);
+  const objs = await as("authenticated", U.alice, "select name from storage.objects order by name");
+  assert.deepEqual(objs.rows.map((x) => x.name), ["da/2026-12/course/handout.pdf", "da/2026-12/s01/data.xlsx", "da/2026-12/s01/solution.ipynb"]);
+});
+
+await test("someone not on the course sees no sessions or files", async () => {
+  for (const t of ["public.lessons", "public.lesson_content", "public.lesson_answers", "public.lesson_files", "storage.objects"]) {
+    const r = await as("authenticated", U.bob, `select * from ${t}`);
+    assert.equal(r.rows.length, 0, t);
+  }
+  const a = await as("anon", null, "select * from public.lessons");
+  assert.equal(a.rows.length, 0);
+});
+
+await test("students cannot change sessions or upload files; the super admin can", async () => {
+  await fails(as("authenticated", U.alice, "insert into public.lessons (course_id, cohort_id, num, title, class_date) values ('da','2026-12',9,'x',current_date)"), /row-level security/);
+  await fails(as("authenticated", U.alice, "insert into storage.objects (bucket_id, name) values ('course-files', 'da/2026-12/s01/hack.xlsx')"), /row-level security/);
+  const s = await as("authenticated", U.sam, "select count(*)::int n from public.lesson_files");
+  assert.equal(s.rows[0].n, 6);
+  await as("authenticated", U.sam, "insert into storage.objects (bucket_id, name) values ('course-files', 'da/2026-12/s03/slides.pptx')");
+  await as("authenticated", U.sam, "insert into public.lessons (course_id, cohort_id, num, title, class_date) values ('da','2026-12',4,'Added', current_date)");
+  const o = await as("authenticated", U.sam, "select count(*)::int n from storage.objects");
+  assert.equal(o.rows[0].n, 7);
 });
 
 console.log(`\n${passed} passed${process.exitCode ? ", some failed" : ""}`);
