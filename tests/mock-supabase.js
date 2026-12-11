@@ -216,6 +216,7 @@
         return new Promise(function (res) {
           setTimeout(function () {
             if (!p && name !== "join-waitlist") return res(fail(401, { error: "Please log in again, then try once more." }));
+            if (name === "sweep-payments") return res({ data: { checked: 0, paid: 0, references: [] }, error: null });
             if (name === "start-payment") {
               if (body.mode_check) return res({ data: { test_mode: true }, error: null });
               var c = DB.courses.filter(function (x) { return x.id === body.course_id; })[0];

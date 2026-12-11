@@ -2,7 +2,7 @@
 // The browser sends only the course id. The price comes from the database.
 import { adminClient, callerFrom, paystackSecret } from "../_shared/supabase.ts";
 import { json, preflight } from "../_shared/http.ts";
-import { paystackRequest } from "../_shared/paystack.ts";
+import { paystackRequest, type RpcClient, settle } from "../_shared/paystack.ts";
 
 Deno.serve(async (req) => {
   const pre = preflight(req);
@@ -51,6 +51,26 @@ Deno.serve(async (req) => {
       .eq("status", "active")
       .maybeSingle();
     if (already) return json(req, { error: "You are already enrolled in this course.", enrolled: true }, 409);
+
+    // Before charging again, check this student's unfinished payments for the same course.
+    // If one actually went through (for example the network dropped), enroll them instead.
+    const since = new Date(Date.now() - 3 * 24 * 3600 * 1000).toISOString();
+    const { data: open } = await admin
+      .from("payments")
+      .select("reference")
+      .eq("user_id", user.id)
+      .eq("course_id", course.id)
+      .eq("status", "pending")
+      .gte("created_at", since);
+    for (const p of open ?? []) {
+      try {
+        if ((await settle(admin as unknown as RpcClient, p.reference, paystackSecret())) === "paid") {
+          return json(req, { error: "We found your earlier payment for this course. You are enrolled.", enrolled: true, paid_reference: p.reference }, 409);
+        }
+      } catch (e) {
+        console.error("start-payment could not recheck", p.reference, e);
+      }
+    }
 
     const stamp = Date.now().toString(36).toUpperCase();
     const reference = `TSC-${course.id.toUpperCase()}-${stamp}-${crypto.randomUUID().slice(0, 8).toUpperCase()}`;

@@ -2162,7 +2162,10 @@ async function rLoadUser(){
   LV.payments=q(await sb.from("payments").select("reference,course_id,cohort_id,amount_kobo,status,channel,created_at,paid_at").eq("user_id",uid).order("created_at",{ascending:false}))||[];
   LV.myCourses=staff?(q(await sb.from("course_staff").select("course_id").eq("user_id",uid))||[]).map(function(x){return x.course_id;}):[];
   S.auth=true;S.role=staff?"teacher":"student";S.student.name=LV.profile.full_name||LV.profile.email;
+  if(!staff&&!LV.swept&&LV.payments.some(function(x){return x.status==="pending";})){LV.swept=true;rSweepMine();}
 }
+async function rSweepMine(){try{var d=await callFn("sweep-payments",{});if(d.paid){await rLoadUser();toast("Your payment is confirmed");render();}}catch(e){}}
+async function rSweepAll(btn){if(btn)btn.disabled=true;try{var d=await callFn("sweep-payments",{});toast(d.paid?d.paid+" payment"+(d.paid===1?"":"s")+" confirmed":"Checked "+(d.checked||0)+". No new payments.");}catch(e){toast(e.message);}if(btn)btn.disabled=false;rStale("pays");rStale("enrolls");render();}
 async function rLoadEnrolls(){return q(await sb.from("enrollments").select("id,user_id,course_id,cohort_id,status,created_at,payment_reference,profiles!enrollments_user_id_fkey(full_name,email,phone,learner_type,child_name)").order("created_at",{ascending:false}));}
 async function rLoadPays(){return q(await sb.from("payments").select("reference,user_id,email,course_id,cohort_id,amount_kobo,status,channel,created_at,paid_at,note,profiles!payments_user_id_fkey(full_name,phone)").order("created_at",{ascending:false}).limit(1000));}
 async function rLoadCourseRows(){var rows=q(await sb.from("courses").select("id,name,school,level,months,fee_naira,is_active,sort,enroll_status,length_label,schedule").order("sort",{ascending:true}));LV.courseRows=rows||LV.courseRows;return rows;}
@@ -2367,7 +2370,7 @@ function rPayments(){
   var pays=rNeed("pays",rLoadPays);if(!pays)return rLoadingBox("Payments")+rErr("pays");
   var f=ui.rpf||"all",list=f==="all"?pays:pays.filter(function(x){return x.status===f;});
   var tabs=[["all","All"],["paid","Paid"],["pending","Not finished"],["review","To check"],["failed","Failed"]];
-  return '<div class="head"><h1>Payments</h1>'+rRefresh()+'</div><div class="seg" style="align-self:flex-start;flex-wrap:wrap">'+
+  return '<div class="head"><h1>Payments</h1><div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn line" id="sweep-all" data-act="r-sweep-all">Check pending payments with Paystack</button>'+rRefresh()+'</div></div><div class="seg" style="align-self:flex-start;flex-wrap:wrap">'+
     tabs.map(function(t){return '<button type="button" class="'+(f===t[0]?"on":"")+'" data-act="r-pay-filter" data-id="'+t[0]+'">'+t[1]+'</button>';}).join("")+'</div>'+
     (list.length?'<div class="tablewrap"><table><thead><tr><th>Date</th><th>Student</th><th>Course</th><th>Amount</th><th>Status</th><th>Method</th><th>Reference</th><th>Action</th></tr></thead><tbody>'+
     list.map(function(x){var pr=x.profiles||{};return '<tr><td>'+d(x.paid_at||x.created_at)+'</td><td>'+esc(pr.full_name||"")+'<div class="sub">'+esc(x.email)+'</div></td><td>'+esc(cname(x.course_id))+'</td><td class="num">'+rMoney(x.amount_kobo)+'</td><td>'+rPill(x.status)+(x.note?'<div class="sub">'+esc(x.note)+'</div>':'')+'</td><td>'+esc(rChannel(x.channel))+'</td><td><code>'+esc(x.reference)+'</code></td><td>'+
@@ -2515,6 +2518,7 @@ function rInit(){
   DOCKMAP.learn=["grid","Classes"];
   document.addEventListener("click",function(ev){
     var b=ev.target.closest("[data-act]");if(!b||b.tagName==="INPUT")return;var a=b.dataset.act,id=b.dataset.id,handled=true;
+    if(a==="r-sweep-all"){rSweepAll(b);return;}
     if(a==="r-pub-retry"){LV.pubErr=false;render();rLoadPublicFirst().then(render);return;}
     if(a==="logout")rLogout();
     else if(a==="en-pay")rPay();
