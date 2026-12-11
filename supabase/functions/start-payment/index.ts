@@ -10,11 +10,14 @@ Deno.serve(async (req) => {
   if (req.method !== "POST") return json(req, { error: "Use POST" }, 405);
 
   try {
+    const body = await req.json().catch(() => ({}));
+    // The site asks this once to know whether to show the "test mode" note. Reveals nothing secret.
+    if (body?.mode_check) return json(req, { test_mode: paystackSecret().startsWith("sk_test_") });
+
     const admin = adminClient();
     const user = await callerFrom(req, admin);
     if (!user?.email) return json(req, { error: "Please log in again, then try once more." }, 401);
 
-    const body = await req.json().catch(() => ({}));
     const courseId = String(body?.course_id ?? "").trim();
     if (!courseId) return json(req, { error: "Choose a course first." }, 400);
 
@@ -102,6 +105,7 @@ Deno.serve(async (req) => {
       amount_naira: course.fee_naira,
       course: course.name,
       cohort: cohort.name,
+      test_mode: paystackSecret().startsWith("sk_test_"),
     });
   } catch (e) {
     console.error("start-payment", e);

@@ -6,6 +6,7 @@
 window.TSC_CONFIG = {
   supabaseUrl: "https://ybyruvzskszfistpgrar.supabase.co",
   supabaseKey: "sb_publishable_b5khHLc0N7EtVQ9uNcmRGA_3OeVzmf1",
-  // Shows a "test mode" note on the payment step. Set to false when Paystack live keys are in use.
+  // Fallback only. The payment step asks the server which Paystack key is set and shows the
+  // "test mode" note only for an sk_test_ key, so nothing here needs changing when you go live.
   testMode: true
 };

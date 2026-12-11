@@ -217,6 +217,7 @@
           setTimeout(function () {
             if (!p && name !== "join-waitlist") return res(fail(401, { error: "Please log in again, then try once more." }));
             if (name === "start-payment") {
+              if (body.mode_check) return res({ data: { test_mode: true }, error: null });
               var c = DB.courses.filter(function (x) { return x.id === body.course_id; })[0];
               if (!c || !c.is_active) return res(fail(400, { error: "This course is not open for enrollment right now." }));
               var co = DB.cohorts.filter(function (x) { return x.is_open; })[0];
