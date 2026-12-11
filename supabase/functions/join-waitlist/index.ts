@@ -2,7 +2,7 @@
 // The academy's own inbox also gets a short note about the new name.
 import { adminClient } from "../_shared/supabase.ts";
 import { json, preflight } from "../_shared/http.ts";
-import { adminAddress, sendMail } from "../_shared/mail.ts";
+import { adminAddress, sendBranded, sendMail, siteUrl } from "../_shared/mail.ts";
 
 const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 
@@ -31,12 +31,20 @@ Deno.serve(async (req) => {
       throw new Error(error.message);
     }
 
-    const site = req.headers.get("Origin") || "https://tsc-academy.pages.dev";
+    const site = siteUrl(req);
     const first = fullName.split(" ")[0];
-    const sent = await sendMail({
-      to: email,
-      subject: `You are on the waitlist for ${course.name}`,
-      text: `Hello ${first},\n\nThank you for joining the waitlist for ${course.name} at The Software Chasers.\n\nWe will email you here as soon as the course opens, with the start date and fee. There is nothing to pay now.\n\nWhile you wait, you can see our other courses at ${site}\n\nIf you have a question, just reply to this email.\n\nThe Software Chasers`,
+    const sent = await sendBranded(email, `You are on the waitlist for ${course.name}`, {
+      site,
+      preheader: `We will email you as soon as ${course.name} opens. There is nothing to pay now.`,
+      title: "You are on the waitlist",
+      greeting: `Hello ${first},`,
+      paras: [
+        `Thank you for joining the waitlist for ${course.name}.`,
+        "We will email you here as soon as the course opens, with the start date and fee. There is nothing to pay now.",
+      ],
+      details: [["Course", course.name], ["Phone we have for you", phone]],
+      button: { label: "See all our courses", url: `${site}/#catalog` },
+      after: ["Have a question? Just reply to this email."],
     });
     const to = adminAddress();
     if (to) {

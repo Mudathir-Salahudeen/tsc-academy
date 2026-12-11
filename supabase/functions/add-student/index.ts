@@ -3,7 +3,7 @@
 // records the payment as an offline payment, and enrolls the student in the open class.
 import { adminClient, callerFrom } from "../_shared/supabase.ts";
 import { json, preflight } from "../_shared/http.ts";
-import { sendMail } from "../_shared/mail.ts";
+import { sendBranded, siteUrl } from "../_shared/mail.ts";
 
 const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 
@@ -92,15 +92,34 @@ Deno.serve(async (req) => {
     }
 
     // Email the student their login details (or a note that the course is now on their account).
-    const site = req.headers.get("Origin") || "https://tsc-academy.pages.dev";
+    const site = siteUrl(req);
     const name = profile.full_name || fullName, first = name.split(" ")[0];
-    const emailed = await sendMail({
-      to: email,
-      subject: `Your place on ${course.name} at The Software Chasers`,
-      text: created
-        ? `Hello ${first},\n\nWelcome to ${course.name} (${cohort.name} class). Your student account is ready.\n\nWebsite: ${site}\nEmail: ${email}\nTemporary password: ${password}\n\nLog in with these details, then change your password under My account. Your sessions, slides and data files are under My courses, and each session opens on its class day.\n\nIf you have a question, just reply to this email.\n\nThe Software Chasers`
-        : `Hello ${first},\n\nYou now have access to ${course.name} (${cohort.name} class).\n\nLog in at ${site} with your usual email and password. Your sessions, slides and data files are under My courses, and each session opens on its class day.\n\nIf you forgot your password, use "Forgot password" on the login page.\n\nThe Software Chasers`,
-    });
+    const emailed = await sendBranded(email, `Your place on ${course.name} at The Software Chasers`, created
+      ? {
+        site,
+        preheader: `Your student account is ready. Here are your login details for ${course.name}.`,
+        title: `Welcome to ${course.name}`,
+        greeting: `Hello ${first},`,
+        paras: [`You have a place on ${course.name} (${cohort.name} class). Your student account is ready. Here are your login details:`],
+        details: [["Email", email], ["Temporary password", password ?? ""]],
+        button: { label: "Log in to your classes", url: `${site}/#login` },
+        after: [
+          "After you log in, change your password under My account.",
+          "Your sessions, slides and data files are under My courses. Each session opens on its class day, and the answers open the day after.",
+        ],
+      }
+      : {
+        site,
+        preheader: `${course.name} is now open on your account.`,
+        title: `You now have access to ${course.name}`,
+        greeting: `Hello ${first},`,
+        paras: [
+          `${course.name} (${cohort.name} class) is now on your account.`,
+          "Log in with your usual email and password. Your sessions, slides and data files are under My courses. Each session opens on its class day.",
+        ],
+        button: { label: "Go to my classes", url: `${site}/#login` },
+        after: ["Forgot your password? Use \"Forgot password\" on the login page."],
+      });
 
     return json(req, { created, password, email, full_name: name, course: course.name, cohort: cohort.name, emailed });
   } catch (e) {
