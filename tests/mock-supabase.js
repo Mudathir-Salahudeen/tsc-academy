@@ -19,7 +19,7 @@
       profiles: [
         { id: "u-sam", email: "sam@tsc.test", full_name: "Mudathir Salahudeen", phone: "08030000000", learner_type: null, child_name: null, role: "super_admin" },
         { id: "u-ada", email: "ada@tsc.test", full_name: "Ada Obi", phone: "08030000001", learner_type: "Worker", child_name: null, role: "student" }],
-      payments: [], enrollments: [], course_staff: [], lessons: [], lesson_content: [], lesson_answers: [], lesson_files: [], waitlist: [], objects: {}, paystack: {}, seq: 1, calls: []
+      payments: [], enrollments: [], course_staff: [], lessons: [], lesson_content: [], lesson_answers: [], lesson_files: [], waitlist: [], coupons: [], coupon_redemptions: [], objects: {}, paystack: {}, seq: 1, calls: []
     };
   }
   var DB = load() || seed();
@@ -63,7 +63,7 @@
     if (table === "waitlist") return role() === "super_admin";
     var p = me();
     if (table === "profiles") return p && row.id === p.id;
-    if (["courses", "cohorts", "course_staff", "enrollments"].indexOf(table) >= 0) return role() === "super_admin";
+    if (["courses", "cohorts", "course_staff", "enrollments", "coupons"].indexOf(table) >= 0) return role() === "super_admin";
     return false;
   }
   function embed(table, row, sel) {
@@ -101,6 +101,8 @@
             return { data: null, error: { message: "duplicate key value violates unique constraint \"waitlist_once\"", code: "23505" } };
           row.id = "w" + (DB.seq++); row.created_at = new Date().toISOString(); DB.waitlist.push(row); out.push(row); continue;
         }
+        if (t === "coupons" && DB.coupons.some(function (c) { return c.code === row.code; })) return { data: null, error: { message: "duplicate key value violates unique constraint \"coupons_pkey\"" } };
+        if (t === "coupons" && row.is_active === undefined) row.is_active = true;
         if (!canWrite(t, row)) return { data: null, error: { message: "new row violates row-level security policy for table \"" + t + "\"" } };
         var keys = this.conflict || ["id"], ex = this.mode === "upsert" ? rows.filter(function (r) { return keys.every(function (k) { return r[k] === row[k]; }); })[0] : null;
         if (ex) { Object.assign(ex, row); out.push(ex); }
@@ -147,6 +149,8 @@
       var ex = DB.enrollments.filter(function (e) { return e.user_id === pay.user_id && e.course_id === pay.course_id && e.cohort_id === pay.cohort_id; })[0];
       if (ex) { ex.status = "active"; ex.payment_reference = ref; }
       else DB.enrollments.push({ id: "e" + (DB.seq++), user_id: pay.user_id, course_id: pay.course_id, cohort_id: pay.cohort_id, status: "active", payment_reference: ref, created_at: new Date().toISOString() });
+      if (pay.coupon_code) { var cc = DB.coupons.filter(function (c) { return c.code === pay.coupon_code; })[0];
+        DB.coupon_redemptions.push({ code: pay.coupon_code, user_id: pay.user_id, course_id: pay.course_id, cohort_id: pay.cohort_id, payment_reference: ref, percent_off: cc ? cc.percent_off : 0, discount_kobo: pay.discount_kobo || 0, paid_kobo: pay.amount_kobo, created_at: new Date().toISOString() }); }
       save(); return "paid";
     }
     if (ps === "failed") { if (pay.status === "pending") { pay.status = "failed"; save(); } return pay.status; }
@@ -224,10 +228,30 @@
               var co = DB.cohorts.filter(function (x) { return x.is_open; })[0];
               if (DB.enrollments.some(function (e) { return e.user_id === p.id && e.course_id === c.id && e.cohort_id === co.id && e.status === "active"; }))
                 return res(fail(409, { error: "You are already enrolled in this course.", enrolled: true }));
+              var code = String(body.coupon || "").trim().toUpperCase(), pct = 0;
+              if (code) {
+                var bad = function (m) { return res(fail(400, { error: m, coupon_error: true })); };
+                var cp = DB.coupons.filter(function (x) { return x.code === code; })[0];
+                if (!cp || !cp.is_active) return bad("That coupon code is not valid.");
+                if (new Date(cp.expires_at).getTime() < Date.now()) return bad("This coupon has expired.");
+                if (cp.course_id && cp.course_id !== c.id) return bad("This coupon is for a different course.");
+                var uses = DB.coupon_redemptions.filter(function (r) { return r.code === code; });
+                if (uses.some(function (r) { return r.user_id === p.id; })) return bad("You have already used this coupon.");
+                if (cp.max_uses && uses.length >= cp.max_uses) return bad("This coupon has been used up.");
+                pct = cp.percent_off;
+              }
+              var disc = Math.round(c.fee_naira * pct / 100), pay = c.fee_naira - disc;
+              if (body.preview) return res({ data: { coupon: code || null, percent_off: pct, fee_naira: c.fee_naira, discount_naira: disc, pay_naira: pay }, error: null });
               var ref = "TSC-" + c.id.toUpperCase() + "-" + (DB.seq++);
-              DB.payments.push({ reference: ref, user_id: p.id, email: p.email, course_id: c.id, cohort_id: co.id, amount_kobo: c.fee_naira * 100, currency: "NGN", status: "pending", channel: null, paid_at: null, note: null, created_at: new Date().toISOString() });
+              if (code && pay === 0) {
+                DB.payments.push({ reference: ref, user_id: p.id, email: p.email, course_id: c.id, cohort_id: co.id, amount_kobo: 0, currency: "NGN", status: "paid", channel: "coupon", paid_at: new Date().toISOString(), note: "Free with coupon " + code, coupon_code: code, discount_kobo: disc * 100, created_at: new Date().toISOString() });
+                DB.enrollments.push({ id: "e" + (DB.seq++), user_id: p.id, course_id: c.id, cohort_id: co.id, status: "active", payment_reference: ref, created_at: new Date().toISOString() });
+                DB.coupon_redemptions.push({ code: code, user_id: p.id, course_id: c.id, cohort_id: co.id, payment_reference: ref, percent_off: 100, discount_kobo: disc * 100, paid_kobo: 0, created_at: new Date().toISOString() });
+                save(); return res({ data: { free: true, reference: ref, course: c.name, cohort: co.name, amount_naira: 0 }, error: null });
+              }
+              DB.payments.push({ reference: ref, user_id: p.id, email: p.email, course_id: c.id, cohort_id: co.id, amount_kobo: pay * 100, currency: "NGN", status: "pending", channel: null, paid_at: null, note: null, coupon_code: code || null, discount_kobo: disc * 100, created_at: new Date().toISOString() });
               save();
-              return res({ data: { reference: ref, access_code: "AC_" + ref, amount_naira: c.fee_naira, course: c.name, cohort: co.name }, error: null });
+              return res({ data: { reference: ref, access_code: "AC_" + ref, amount_naira: pay, fee_naira: c.fee_naira, discount_naira: disc, coupon: code || null, course: c.name, cohort: co.name }, error: null });
             }
             if (name === "verify-payment") {
               var pay = DB.payments.filter(function (x) { return x.reference === body.reference; })[0];

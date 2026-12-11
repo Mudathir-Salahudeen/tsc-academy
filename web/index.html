@@ -957,6 +957,42 @@ body.fvopen{overflow:hidden}
 .fvgrid table{display:table!important}.fvgrid thead{display:table-header-group!important}.fvgrid tbody{display:table-row-group!important}
 .fvgrid tr{display:table-row!important;border:0!important;padding:0!important;margin:0!important;background:none!important;box-shadow:none!important}
 .fvgrid th,.fvgrid td{display:table-cell!important}.fvgrid td::before,.fvgrid th::before{content:none!important;display:none!important}
+/* coupons: enroll */
+.cpask{margin:-4px 0 0}
+.cpform{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:flex-end}
+.cpform .fld{flex:1 1 220px;margin:0}
+.cpform input{text-transform:uppercase;letter-spacing:.04em}
+.cpform .ferr{flex-basis:100%}
+.cpon{display:flex;align-items:center;gap:12px;padding:12px 16px;border-radius:14px;border:1.5px dashed color-mix(in srgb,var(--good) 55%,transparent);background:color-mix(in srgb,var(--good) 8%,transparent)}
+.cpon .grow{flex:1;display:flex;flex-direction:column;gap:2px}
+.cpsave{color:var(--good)}
+/* coupons: staff */
+.cpmake h2{margin:0 0 4px}
+.cpgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 18px;margin-top:14px}
+.cpgrid .fld{margin:0}
+.cpwide,.cpcode{grid-column:1/-1}
+.cprow{display:flex;gap:8px;align-items:stretch}
+.cprow input{flex:1;text-transform:uppercase;letter-spacing:.06em;font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+.cpgrid .hint{font-size:12.5px;color:var(--muted);font-weight:400}
+.cppct{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px}
+.cppct button{border:1px solid var(--line);background:var(--card,#fff);color:inherit;border-radius:999px;padding:7px 14px;font-weight:600;font-size:13px;cursor:pointer}
+.cppct button.on{background:var(--primary);border-color:var(--primary);color:var(--primary-ink)}
+.cpother{display:inline-flex;align-items:center;gap:4px;font-weight:600}
+.cpother input{width:74px}
+.cpgo{display:flex;justify-content:flex-end}
+.cpmade{display:flex;align-items:center;gap:14px;background:linear-gradient(135deg,#1B1924,#2A2340);color:#fff;border:0}
+.cpmade .grow{flex:1;display:flex;flex-direction:column}
+.cpmade .note{color:var(--sun);font-weight:700;text-transform:uppercase;letter-spacing:.08em;font-size:12px}
+.cpmade b{font:800 24px ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.06em}
+.cplist{display:flex;flex-direction:column;gap:12px;margin-top:10px}
+.cpitem{border:1px solid var(--line);border-radius:14px;padding:14px 16px;display:flex;flex-direction:column;gap:8px}
+.cpitem.dim{opacity:.72}
+.cptop{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.cpc{font:700 16px ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.05em;background:var(--tint);padding:4px 10px;border-radius:8px}
+.cpoff{margin-left:auto;font:800 18px var(--display);color:var(--primary)}
+.cpmeta{display:flex;flex-wrap:wrap;gap:4px 16px;color:var(--muted);font-size:13.5px}
+.cpact{display:flex;gap:8px;flex-wrap:wrap}
+@media (max-width:640px){.cpgrid{grid-template-columns:1fr}.cpmade{flex-direction:column;align-items:flex-start}.cpoff{margin-left:0}}
 </style>
 </head>
 <body>
@@ -2225,7 +2261,7 @@ function rLoadingBox(t){return '<div class="head"><h1>'+t+'</h1></div><p class="
 function cname(id){var c=LV.courseRows.filter(function(x){return x.id===id;})[0]||course(id);return c?c.name:id;}
 function cohortName(id){var c=LV.cohorts.filter(function(x){return x.id===id;})[0];return c?c.name:id;}
 function rPill(s){var m={paid:["good","Paid"],pending:["warn","Not finished"],failed:["bad","Failed"],review:["warn","To check"],refunded:["","Refunded"]}[s]||["",s];return '<span class="pill '+m[0]+'">'+m[1]+'</span>';}
-function rChannel(c){return {card:"Card",bank_transfer:"Bank transfer",bank:"Bank",ussd:"USSD",qr:"QR",mobile_money:"Mobile money",apple_pay:"Apple Pay"}[c]||c||"";}
+function rChannel(c){return {card:"Card",bank_transfer:"Bank transfer",bank:"Bank",ussd:"USSD",qr:"QR",mobile_money:"Mobile money",apple_pay:"Apple Pay",coupon:"Coupon"}[c]||c||"";}
 function rMoney(kobo){return naira(Number(kobo||0)/100);}
 
 /* Call one of the payment functions and turn its error reply into a plain message. */
@@ -2266,7 +2302,7 @@ async function rLoadUser(){
 async function rSweepMine(){try{var d=await callFn("sweep-payments",{});if(d.paid){await rLoadUser();toast("Your payment is confirmed");var p=LV.payments.filter(function(x){return (d.references||[]).indexOf(x.reference)>=0;})[0];if(p&&location.hash.slice(1)==="dashboard")location.hash="learn-"+p.course_id;else render();}}catch(e){}}
 async function rSweepAll(btn){if(btn)btn.disabled=true;try{var d=await callFn("sweep-payments",{});toast(d.paid?d.paid+" payment"+(d.paid===1?"":"s")+" confirmed":"Checked "+(d.checked||0)+". No new payments.");}catch(e){toast(e.message);}if(btn)btn.disabled=false;rStale("pays");rStale("enrolls");render();}
 async function rLoadEnrolls(){return q(await sb.from("enrollments").select("id,user_id,course_id,cohort_id,status,created_at,payment_reference,profiles!enrollments_user_id_fkey(full_name,email,phone,learner_type,child_name)").order("created_at",{ascending:false}));}
-async function rLoadPays(){return q(await sb.from("payments").select("reference,user_id,email,course_id,cohort_id,amount_kobo,status,channel,created_at,paid_at,note,profiles!payments_user_id_fkey(full_name,phone)").order("created_at",{ascending:false}).limit(1000));}
+async function rLoadPays(){return q(await sb.from("payments").select("reference,user_id,email,course_id,cohort_id,amount_kobo,status,channel,created_at,paid_at,note,coupon_code,discount_kobo,profiles!payments_user_id_fkey(full_name,phone)").order("created_at",{ascending:false}).limit(1000));}
 async function rLoadCourseRows(){var rows=q(await sb.from("courses").select("id,name,school,level,months,fee_naira,is_active,sort,enroll_status,length_label,schedule").order("sort",{ascending:true}));LV.courseRows=rows||LV.courseRows;return rows;}
 async function rLoadStaff(){
   var ps=q(await sb.from("profiles").select("id,email,full_name,role").in("role",["admin","super_admin"]).order("full_name",{ascending:true}))||[];
@@ -2285,7 +2321,7 @@ function rRoute(h){
   if(S.auth&&/^(enrol|home|catalog|products|tutor)$/.test(h))return h;
   return null;}
 function rTabs(){
-  if(S.role==="teacher"){var t=[["teach-overview","Overview"]];if(LV.isSuper)t.push(["teach-payments","Payments"]);
+  if(S.role==="teacher"){var t=[["teach-overview","Overview"]];if(LV.isSuper)t.push(["teach-payments","Payments"]);t.push(["teach-coupons","Coupons"]);
     t.push(["teach-students","Students"],["teach-content","Content"],["teach-waitlist","Waitlist"],["teach-courses","Courses"]);if(LV.isSuper)t.push(["teach-admins","Admins"]);t.push(["account","My account"]);return t;}
   return [["dashboard","Dashboard"],["courses","My courses"],["account","My account"]];}
 
@@ -2361,15 +2397,16 @@ function rEnPay(e,c){
     '<div><span class="note">Course</span><b>'+esc(c.name)+'</b><button type="button" class="flink" data-act="en-goto" data-id="1"'+(busy?" disabled":"")+'>Change</button></div>'+
     '<div><span class="note">Student</span><b>'+esc(p.full_name||"")+'<br>'+esc(p.email||"")+'</b></div>'+
     '<div><span class="note">Cohort</span><b>'+esc(COHORT)+'</b></div></div>'+
+    rCouponBox(e,busy)+(rCp(e)&&rCp(e).pay===0?'':
     '<div class="card" style="background:var(--tint);border:0"><b>Pay securely with Paystack</b><p class="note">Card, bank transfer or USSD. The payment window opens on this page.</p>'+
-    (rTestMode()?'<p class="note demo">Test mode: no real money moves. Use the test details shown in the Paystack window.</p>':'')+'</div>'+
+    (rTestMode()?'<p class="note demo">Test mode: no real money moves. Use the test details shown in the Paystack window.</p>':'')+'</div>')+
     (state?'<p class="note" id="pay-state" role="status" aria-live="polite">'+state+'</p>':'')+
     (e.payErr?'<p class="ferr" id="pay-error" role="alert">'+esc(e.payErr)+'</p>':'')+
     (after?'<div class="enav"><a class="btn line" href="#dashboard">Go to my dashboard</a><button type="button" class="btn big" id="pay-check" data-act="pay-check" data-id="'+esc(e.ref||"")+'">Check again</button></div><p class="note">Did not pay yet? <button type="button" class="flink" data-act="en-pay">Open the payment window again</button></p>':
-      '<div class="enav"><button type="button" class="btn line" data-act="en-back"'+(busy?" disabled":"")+'>Back</button><button type="button" class="btn big" id="en-pay" data-act="en-pay"'+(busy?" disabled":"")+'>'+(busy?"Please wait…":"Pay "+naira(c.fee))+'</button></div>');}
+      '<div class="enav"><button type="button" class="btn line" data-act="en-back"'+(busy?" disabled":"")+'>Back</button><button type="button" class="btn big" id="en-pay" data-act="en-pay"'+(busy?" disabled":"")+'>'+(busy?"Please wait…":rCp(e)&&rCp(e).pay===0?"Enroll free":"Pay "+naira(rCp(e)?rCp(e).pay:c.fee))+'</button></div>');}
 function rEnDone(e,c){
   return '<div class="endone"><span class="bigtick"><svg viewBox="0 0 52 52" width="72" height="72"><circle cx="26" cy="26" r="24" fill="none" stroke="var(--good)" stroke-width="3"/><path d="M15 27l8 8 15-17" fill="none" stroke="var(--good)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg></span>'+
-    '<h2>You are enrolled</h2><p>We received your payment for <b>'+esc(c.name)+'</b>. Your place on the '+esc(COHORT)+' cohort is saved.</p>'+
+    '<h2>You are enrolled</h2><p>'+(e.free?'Your coupon covers the full fee for <b>'+esc(c.name)+'</b>.':'We received your payment for <b>'+esc(c.name)+'</b>.')+' Your place on the '+esc(COHORT)+' cohort is saved.</p>'+
     (e.ref?'<p class="note">Payment reference: <code>'+esc(e.ref)+'</code></p>':'')+
     '<div class="ennext"><h3>What happens next</h3><ol><li>Before the first class, you will get the class link and timetable.</li><li>Your lessons, assignments and assessments will appear in your portal when classes start.</li></ol></div>'+
     '<p class="note" role="status" id="en-going">Taking you to your course…</p>'+
@@ -2389,7 +2426,8 @@ async function rPay(){
   if(!LV.session){e.step=2;render();return;}
   e.payErr="";e.paying="starting";render();
   try{
-    var d=await callFn("start-payment",{course_id:c.id});e.ref=d.reference;if(typeof d.test_mode==="boolean")LV.testMode=d.test_mode;
+    var cp=rCp(e),d=await callFn("start-payment",cp?{course_id:c.id,coupon:cp.code}:{course_id:c.id});e.ref=d.reference;
+    if(d.free){try{await rLoadUser();}catch(x){}e.paying="";e.free=true;e.step=4;render();window.scrollTo(0,0);rGoToCourse(c.id,4000,e);return;}if(typeof d.test_mode==="boolean")LV.testMode=d.test_mode;
     await rLoadPaystack();
     if(EN()!==e)return;
     e.paying="open";render();
@@ -2399,6 +2437,7 @@ async function rPay(){
       onError:function(err){e.paying="";e.payErr=(err&&err.message)||"The payment window could not open. Please try again.";render();}});
   }catch(err){
     e.paying="";e.payErr=err.message||"We could not start the payment.";
+    if(err.info&&err.info.coupon_error){e.cp=null;e.cpOpen=true;e.cpErr=e.payErr;e.payErr="";}
     if(err.info&&err.info.enrolled){try{await rLoadUser();}catch(x){}if(err.info.paid_reference){e.paying="";e.payErr="";e.ref=err.info.paid_reference;e.step=4;render();window.scrollTo(0,0);rGoToCourse(c.id,4000,e);return;}}
     render();}}
 /* After the window closes, ask the server (which asks Paystack) until the payment shows as paid. */
@@ -2475,7 +2514,7 @@ function rPayments(){
   return '<div class="head"><h1>Payments</h1><div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn line" id="sweep-all" data-act="r-sweep-all">Check pending payments with Paystack</button>'+rRefresh()+'</div></div><div class="seg" style="align-self:flex-start;flex-wrap:wrap">'+
     tabs.map(function(t){return '<button type="button" class="'+(f===t[0]?"on":"")+'" data-act="r-pay-filter" data-id="'+t[0]+'">'+t[1]+'</button>';}).join("")+'</div>'+
     (list.length?'<div class="tablewrap"><table><thead><tr><th>Date</th><th>Student</th><th>Course</th><th>Amount</th><th>Status</th><th>Method</th><th>Reference</th><th>Action</th></tr></thead><tbody>'+
-    list.map(function(x){var pr=x.profiles||{};return '<tr><td>'+d(x.paid_at||x.created_at)+'</td><td>'+esc(pr.full_name||"")+'<div class="sub">'+esc(x.email)+'</div></td><td>'+esc(cname(x.course_id))+'</td><td class="num">'+rMoney(x.amount_kobo)+'</td><td>'+rPill(x.status)+(x.note?'<div class="sub">'+esc(x.note)+'</div>':'')+'</td><td>'+esc(rChannel(x.channel))+'</td><td><code>'+esc(x.reference)+'</code></td><td>'+
+    list.map(function(x){var pr=x.profiles||{};return '<tr><td>'+d(x.paid_at||x.created_at)+'</td><td>'+esc(pr.full_name||"")+'<div class="sub">'+esc(x.email)+'</div></td><td>'+esc(cname(x.course_id))+'</td><td class="num">'+rMoney(x.amount_kobo)+(x.coupon_code?'<div class="sub">Coupon '+esc(x.coupon_code)+' (−'+rMoney(x.discount_kobo)+')</div>':'')+'</td><td>'+rPill(x.status)+(x.note?'<div class="sub">'+esc(x.note)+'</div>':'')+'</td><td>'+esc(rChannel(x.channel))+'</td><td><code>'+esc(x.reference)+'</code></td><td>'+
       (x.status!=="paid"?'<button type="button" class="btn small line" data-act="pay-check" data-id="'+esc(x.reference)+'">Check with Paystack</button>':'')+'</td></tr>';}).join("")+
     '</tbody></table></div>':'<p class="note">No payments here yet.</p>');}
 function rStudentRows(){var en=RC.enrolls&&RC.enrolls.data||[],cf=ui.rcf||"all";
@@ -2609,14 +2648,14 @@ function rInit(){
   isSuper=function(){return !!LV.isSuper;};
   DOCKICO.user='<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>';
   DOCKICO.card='<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h4"/>';
-  DOCKMAP.account=["user","Account"];DOCKMAP["teach-payments"]=["card","Payments"];DOCKMAP["teach-students"]=["user","Students"];
+  DOCKMAP.account=["user","Account"];DOCKMAP["teach-payments"]=["card","Payments"];DOCKMAP["teach-students"]=["user","Students"];DOCKICO.tag='<path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.5"/>';DOCKMAP["teach-coupons"]=["tag","Coupons"];
   VIEWS.login=function(){return rLogin("student");};VIEWS["staff-login"]=function(){return rLogin("teacher");};
   VIEWS.signup=rSignup;VIEWS["reset-password"]=rReset;
   VIEWS["r-pub-loading"]=function(){return '<p class="note" role="status" style="padding:64px 0;text-align:center">Loading courses…</p>';};
   VIEWS["r-pub-err"]=function(){return '<div class="card" style="max-width:520px;margin:48px auto;text-align:center"><h2>We could not load the courses</h2><p class="note">Check your connection and try again.</p><button type="button" class="btn" data-act="r-pub-retry" style="align-self:center">Try again</button></div>';};
   VIEWS["r-loading"]=function(){return '<p class="note" role="status" style="padding:48px 0;text-align:center">Loading your account…</p>';};
   VIEWS.dashboard=rDashboard;VIEWS.courses=rCourses;VIEWS.account=rAccount;
-  VIEWS["teach-overview"]=rStaffOverview;VIEWS["teach-payments"]=rPayments;VIEWS["teach-students"]=rStudents;VIEWS["teach-courses"]=rStaffCourses;VIEWS["teach-admins"]=rAdmins;VIEWS["teach-content"]=rContent;VIEWS["teach-waitlist"]=rWaitlistPage;VIEWS.learn=rLearn;
+  VIEWS["teach-overview"]=rStaffOverview;VIEWS["teach-payments"]=rPayments;VIEWS["teach-students"]=rStudents;VIEWS["teach-courses"]=rStaffCourses;VIEWS["teach-admins"]=rAdmins;VIEWS["teach-content"]=rContent;VIEWS["teach-waitlist"]=rWaitlistPage;VIEWS["teach-coupons"]=rCoupons;VIEWS.learn=rLearn;
   DOCKMAP.learn=["grid","Classes"];
   document.addEventListener("click",function(ev){
     var b=ev.target.closest("[data-act]");if(!b||b.tagName==="INPUT")return;var a=b.dataset.act,id=b.dataset.id,handled=true;
@@ -2628,6 +2667,13 @@ function rInit(){
     else if(a==="r-forgot"){ui.forgot=id==="1";ui.authMsg="";render();}
     else if(a==="r-refresh"){rStale();render();}
     else if(a==="r-pay-filter"){ui.rpf=id;render();}
+    else if(a==="r-cp-open"){var en=EN();en.cpOpen=true;en.cpErr="";render();var ci=document.getElementById("cp-code");if(ci)ci.focus();}
+    else if(a==="r-cp-remove"){var en2=EN();en2.cp=null;render();}
+    else if(a==="r-cp-gen"){var fc=document.getElementById("cpn-code");if(fc){fc.value=rCpGen();fc.focus();}}
+    else if(a==="r-cp-pct"){var fp=document.getElementById("cpn-pct");if(fp)fp.value=id;var bs=b.parentNode.querySelectorAll("button");for(var bi=0;bi<bs.length;bi++)bs[bi].classList.toggle("on",bs[bi]===b);}
+    else if(a==="r-cp-copy")rCopy(id);
+    else if(a==="r-cp-who"){ui.cpOpen=ui.cpOpen===id?null:id;render();}
+    else if(a==="r-cp-toggle")rCouponToggle(id);
     else if(a==="r-csv")rCsv();
     else if(a==="r-staff-edit"){var st=RC.staff&&RC.staff.data||[],p=st.filter(function(x){return x.email===id;})[0];ui.rsEdit=p?{email:p.email,role:p.role,courses:p.courses}:null;render();}
     else if(a==="r-staff-remove"){sb.rpc("set_staff",{p_email:id,p_role:"student",p_courses:[]}).then(function(r){toast(r.error?r.error.message:"Removed from staff");rStale("staff");render();});}
@@ -2651,11 +2697,11 @@ function rInit(){
   },true);
   document.addEventListener("submit",function(ev){
     var f=ev.target,k=f.dataset&&f.dataset.form;
-    if(["r-login","r-forgot","r-reset","r-signup","en-details","r-en-continue","r-profile","r-password","r-course","r-staff","waitlist","r-upload","r-add-student","r-time-all","r-ls-edit","r-ls-rec"].indexOf(k)<0)return;
+    if(["r-login","r-forgot","r-reset","r-signup","en-details","r-en-continue","r-profile","r-password","r-course","r-staff","waitlist","r-upload","r-add-student","r-time-all","r-ls-edit","r-ls-rec","r-coupon","r-cp-new"].indexOf(k)<0)return;
     ev.preventDefault();ev.stopPropagation();
     var v=function(n){return f.elements[n]?String(f.elements[n].value).trim():"";};
-    var other={waitlist:rWaitJoin,"r-upload":rUpload,"r-time-all":rTimeAll,"r-ls-edit":rLessonEdit,"r-ls-rec":rLessonRec,"r-add-student":function(f){return rAddStudent(f,v);}}[k];
-    if(other){Promise.resolve(other(f)).catch(function(err){if(ui.wl)ui.wl.busy=false;if(ui.up)ui.up.busy=false;toast((err&&err.message)||"Something went wrong. Please try again.");render();});return;}
+    var other={waitlist:rWaitJoin,"r-upload":rUpload,"r-time-all":rTimeAll,"r-ls-edit":rLessonEdit,"r-ls-rec":rLessonRec,"r-coupon":rCouponApply,"r-cp-new":rCouponCreate,"r-add-student":function(f){return rAddStudent(f,v);}}[k];
+    if(other){Promise.resolve(other(f)).catch(function(err){if(ui.wl)ui.wl.busy=false;if(ui.up)ui.up.busy=false;ui.cpBusy=false;if(ui.en)ui.en.cpBusy=false;toast((err&&err.message)||"Something went wrong. Please try again.");render();});return;}
     rSubmit(k,f,v).catch(function(err){ui.busy=false;if(ui.en)ui.en.busy=false;toast((err&&err.message)||"Something went wrong. Please try again.");render();});
   },true);
   document.addEventListener("input",function(ev){var t=ev.target;if(t.dataset&&t.dataset.su&&ui.su)ui.su[t.dataset.su]=t.value;});
@@ -3135,6 +3181,101 @@ function fvNotebook(buf,body){
       if(d["image/png"])return '<img alt="Output chart" src="data:image/png;base64,'+esc(nbText(d["image/png"]).replace(/\s/g,""))+'">';
       var t=o.text||d["text/plain"];return t?'<pre class="nbout">'+esc(nbText(t)).slice(0,4000)+'</pre>':"";}).join("");
     return '<div class="nbcell"><pre><code>'+esc(nbText(c.source))+'</code></pre>'+outs+'</div>';}).join("")+'</div>';}
+
+/* ---------- coupons ---------- */
+/* Enroll page: the student types a code, the server checks it and returns the new total. */
+function rCp(e){return e&&e.cp&&e.cp.course===e.course?e.cp:null;}
+function rCouponBox(e,busy){
+  var cp=rCp(e);
+  if(cp)return '<div class="cpon"><div class="grow"><b>Coupon '+esc(cp.code)+'</b><span class="note">'+(cp.pay===0?'Covers the full fee.':cp.percent+'% off. You save '+naira(cp.discount)+'.')+'</span></div>'+
+    '<button type="button" class="flink" data-act="r-cp-remove"'+(busy?" disabled":"")+'>Remove</button></div>';
+  if(!e.cpOpen)return '<p class="note cpask"><button type="button" class="flink" id="cp-open" data-act="r-cp-open"'+(busy?" disabled":"")+'>Have a coupon code?</button></p>';
+  return '<form data-form="r-coupon" class="cpform" novalidate><label class="fld">Coupon code<input type="text" name="code" id="cp-code" value="'+esc(e.cpTry||"")+'" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="e.g. TSC-50OFF"'+(e.cpErr?' aria-invalid="true" class="bad"':'')+'></label>'+
+    '<button class="btn line" id="cp-apply"'+(e.cpBusy?" disabled":"")+'>'+(e.cpBusy?"Checking…":"Apply")+'</button>'+
+    (e.cpErr?'<span class="ferr" role="alert">'+esc(e.cpErr)+'</span>':'')+'</form>';}
+async function rCouponApply(f){
+  var e=EN(),c=e.course&&course(e.course);if(!c)return;
+  var code=String(f.elements.code.value||"").trim().toUpperCase();e.cpTry=code;
+  if(!code){e.cpErr="Type the coupon code.";render();return;}
+  e.cpBusy=true;e.cpErr="";render();
+  try{var d=await callFn("start-payment",{course_id:c.id,coupon:code,preview:true});
+    e.cp={course:c.id,code:d.coupon,percent:d.percent_off,discount:d.discount_naira,pay:d.pay_naira};e.cpOpen=false;e.cpTry="";toast(d.pay_naira===0?"Coupon applied. This course is free for you.":"Coupon applied");}
+  catch(err){e.cpErr=err.message||"We could not check that code.";}
+  e.cpBusy=false;render();var i=document.getElementById(e.cpErr?"cp-code":"en-pay");if(i)i.focus();}
+
+/* Summary card on the enroll page shows the discount once a coupon is on. */
+function enSummary(){var e=EN(),c=e.course&&course(e.course);
+  if(!c)return '<aside class="card ensum empty"><h3>Your enrollment</h3><p class="note">Pick a course to see the fee.</p></aside>';
+  var n=info(c),cp=rCp(e);
+  return '<aside class="card ensum"><img class="enimg" src="'+cph(c,720)+'" alt="" width="360" height="160"><h3>Your enrollment</h3><div><b style="font-size:17px">'+esc(c.name)+'</b><div class="note">'+n.level+', '+lenTxt(c)+'</div></div>'+
+   '<dl><dt>Classes</dt><dd>'+schedTxt(c)+', live online</dd><dt>Next cohort</dt><dd>'+COHORT+'</dd><dt>Tutor</dt><dd>'+esc(S.teacher.name)+'</dd>'+
+   (cp?'<dt>Course fee</dt><dd>'+naira(c.fee)+'</dd><dt>Coupon</dt><dd class="cpsave">'+esc(cp.code)+' (−'+naira(cp.discount)+')</dd>':'')+'</dl>'+
+   '<div class="entotal"><span>Total to pay</span><b>'+(cp&&cp.pay===0?'Free':naira(cp?cp.pay:c.fee))+'</b><small>'+(cp&&cp.pay===0?'Your coupon covers the full fee.':'One payment. Card, bank transfer or USSD.')+'</small></div></aside>';}
+
+/* Staff: make, list and turn off coupons. */
+function rLoadCoupons(){return Promise.all([sb.from("coupons").select("code,course_id,percent_off,expires_at,max_uses,note,is_active,created_at").order("created_at",{ascending:false}),
+  sb.from("coupon_redemptions").select("code,user_id,course_id,cohort_id,payment_reference,percent_off,discount_kobo,paid_kobo,created_at").order("created_at",{ascending:false})]).then(async function(r){
+  var cs=q(r[0])||[],rs=q(r[1])||[],ids=[];rs.forEach(function(x){if(ids.indexOf(x.user_id)<0)ids.push(x.user_id);});
+  var ps=ids.length?(q(await sb.from("profiles").select("id,full_name,email,phone").in("id",ids))||[]):[],pm={};ps.forEach(function(p){pm[p.id]=p;});
+  rs.forEach(function(x){x.who=pm[x.user_id]||{};});
+  return {coupons:cs,uses:rs};});}
+function rCpStatus(x,used){
+  if(!x.is_active)return ["","Turned off"];
+  if(new Date(x.expires_at).getTime()<Date.now())return ["bad","Expired"];
+  if(x.max_uses&&used>=x.max_uses)return ["warn","Used up"];
+  return ["good","Active"];}
+function rCpGen(){var A="ABCDEFGHJKLMNPQRSTUVWXYZ23456789",s="";var b=new Uint8Array(6);(window.crypto||{getRandomValues:function(a){for(var i=0;i<a.length;i++)a[i]=Math.floor(Math.random()*256);return a;}}).getRandomValues(b);
+  for(var i=0;i<6;i++)s+=A[b[i]%A.length];return "TSC-"+s;}
+function rDateIn(days){var t=new Date(Date.now()+days*864e5+3600e3);return t.toISOString().slice(0,10);}
+function rCouponForm(){
+  var f=ui.cpNew||(ui.cpNew={code:"",course:"",pct:"50",ends:rDateIn(30),max:"",note:""});
+  var cs=(LV.courseRows&&LV.courseRows.length?LV.courseRows:[]).filter(function(c){return c.is_active;});
+  return '<section class="card cpmake"><h2>Make a coupon</h2><p class="note">Give the code to a learner. They type it on the enroll page before paying. Each person can use a coupon once.</p>'+
+    '<form data-form="r-cp-new" class="cpgrid" novalidate>'+
+    '<label class="fld cpcode">Code<span class="cprow"><input type="text" name="code" id="cpn-code" value="'+esc(f.code)+'" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="30" placeholder="Type one or press Generate"><button type="button" class="btn line small" data-act="r-cp-gen">Generate</button></span><span class="hint">Letters, numbers and dashes. 4 to 30 characters.</span></label>'+
+    '<label class="fld">Course<select name="course"><option value="">Any course</option>'+cs.map(function(c){return '<option value="'+esc(c.id)+'"'+(f.course===c.id?" selected":"")+'>'+esc(c.name)+'</option>';}).join("")+'</select></label>'+
+    '<div class="fld">Discount<div class="cppct">'+[25,50,75,100].map(function(p){return '<button type="button" class="'+(String(p)===String(f.pct)?"on":"")+'" data-act="r-cp-pct" data-id="'+p+'">'+(p===100?"Free":p+"%")+'</button>';}).join("")+
+      '<span class="cpother"><input type="number" name="pct" id="cpn-pct" min="1" max="100" value="'+esc(f.pct)+'" aria-label="Percent off">%</span></div></div>'+
+    '<label class="fld">Last day it works<input type="date" name="ends" value="'+esc(f.ends)+'" min="'+rDateIn(0)+'"></label>'+
+    '<label class="fld">How many people can use it<input type="number" name="max" min="1" value="'+esc(f.max)+'" placeholder="No limit"></label>'+
+    '<label class="fld cpwide">Note for you (optional)<input type="text" name="note" maxlength="200" value="'+esc(f.note)+'" placeholder="e.g. Scholarship for Zainab"></label>'+
+    '<div class="cpwide cpgo"><button class="btn" id="cpn-save"'+(ui.cpBusy?" disabled":"")+'>'+(ui.cpBusy?"Saving…":"Create coupon")+'</button></div></form></section>';}
+function rCoupons(){
+  var cd=rNeed("coupons",rLoadCoupons);if(!cd)return rLoadingBox("Coupons")+rErr("coupons");
+  var cnt={};cd.uses.forEach(function(x){cnt[x.code]=(cnt[x.code]||0)+1;});
+  var act=cd.coupons.filter(function(x){return rCpStatus(x,cnt[x.code]||0)[1]==="Active";}).length,saved=cd.uses.reduce(function(a,x){return a+Number(x.discount_kobo||0);},0);
+  var h='<div class="head"><h1>Coupons</h1>'+rRefresh()+'</div><div class="rstats">'+rStat(act,act===1?"active coupon":"active coupons")+rStat(cd.uses.length,cd.uses.length===1?"time used":"times used")+rStat(rMoney(saved),"given as discount")+'</div>'+rCouponForm();
+  if(ui.cpMade)h+='<div class="card cpmade" role="status"><div class="grow"><span class="note">New coupon ready</span><b id="cp-made">'+esc(ui.cpMade)+'</b></div><button type="button" class="btn small" data-act="r-cp-copy" data-id="'+esc(ui.cpMade)+'">Copy code</button></div>';
+  h+='<section class="card"><h2>Your coupons</h2>'+(cd.coupons.length?'<div class="cplist">'+cd.coupons.map(function(x){
+    var used=cnt[x.code]||0,st=rCpStatus(x,used),open=ui.cpOpen===x.code,us=cd.uses.filter(function(u){return u.code===x.code;});
+    return '<div class="cpitem'+(st[1]==="Active"?'':' dim')+'"><div class="cptop"><code class="cpc">'+esc(x.code)+'</code><span class="pill '+st[0]+'">'+st[1]+'</span>'+
+      '<span class="cpoff">'+(x.percent_off===100?'Free':x.percent_off+'% off')+'</span></div>'+
+      '<div class="cpmeta"><span>'+esc(x.course_id?cname(x.course_id):"Any course")+'</span><span>Ends '+d(x.expires_at)+'</span><span>Used '+used+(x.max_uses?' of '+x.max_uses:'')+'</span>'+(x.note?'<span>'+esc(x.note)+'</span>':'')+'</div>'+
+      '<div class="cpact"><button type="button" class="btn small line" data-act="r-cp-copy" data-id="'+esc(x.code)+'">Copy</button>'+
+      (used?'<button type="button" class="btn small line" data-act="r-cp-who" data-id="'+esc(x.code)+'" aria-expanded="'+open+'">'+(open?'Hide':'Who used it')+'</button>':'')+
+      '<button type="button" class="btn small line" data-act="r-cp-toggle" data-id="'+esc(x.code)+'">'+(x.is_active?'Turn off':'Turn on')+'</button></div>'+
+      (open?'<div class="tablewrap"><table><thead><tr><th>Learner</th><th>Course</th><th>Discount</th><th>Paid</th><th>Date</th></tr></thead><tbody>'+us.map(function(u){
+        return '<tr><td>'+esc(u.who.full_name||"")+'<div class="sub">'+esc(u.who.email||"")+'</div></td><td>'+esc(cname(u.course_id))+'</td><td class="num">'+rMoney(u.discount_kobo)+'</td><td class="num">'+rMoney(u.paid_kobo)+'</td><td>'+d(u.created_at)+'</td></tr>';}).join("")+'</tbody></table></div>':'')+'</div>';}).join("")+'</div>':'<p class="note">No coupons yet. Make one above.</p>')+'</section>';
+  return h;}
+async function rCouponCreate(f){
+  var v=function(n){return f.elements[n]?String(f.elements[n].value).trim():"";};
+  var code=v("code").toUpperCase(),pct=Math.round(Number(v("pct"))),ends=v("ends"),max=v("max");
+  ui.cpNew={code:code,course:v("course"),pct:v("pct"),ends:ends,max:max,note:v("note")};
+  if(!/^[A-Z0-9-]{4,30}$/.test(code)){toast("Use 4 to 30 letters, numbers or dashes for the code");return;}
+  if(!(pct>=1&&pct<=100)){toast("The discount must be between 1% and 100%");return;}
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(ends)){toast("Choose the last day the coupon works");return;}
+  if(max&&!(Math.round(Number(max))>=1)){toast("Leave the limit empty, or enter 1 or more");return;}
+  var row={code:code,course_id:v("course")||null,percent_off:pct,expires_at:ends+"T23:59:59+01:00",max_uses:max?Math.round(Number(max)):null,note:v("note")||null};
+  ui.cpBusy=true;render();
+  var r=await sb.from("coupons").insert(row);ui.cpBusy=false;
+  if(r.error){toast(/duplicate|unique/i.test(r.error.message)?"That code already exists. Try another.":/row-level|policy/i.test(r.error.message)?"You can only make coupons for your own courses":r.error.message);render();return;}
+  ui.cpMade=code;ui.cpNew=null;rStale("coupons");render();toast("Coupon created");}
+async function rCouponToggle(code){
+  var d=RC.coupons&&RC.coupons.data,x=d&&d.coupons.filter(function(c){return c.code===code;})[0];if(!x)return;
+  var r=await sb.from("coupons").update({is_active:!x.is_active}).eq("code",code).select("code");
+  if(r.error||!r.data||!r.data.length){toast(r.error?r.error.message:"You cannot change this coupon");return;}
+  rStale("coupons");render();toast(x.is_active?"Coupon turned off":"Coupon turned on");}
+function rCopy(t){(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(function(){toast("Copied "+t);},function(){toast("Copy failed. Select the code and copy it.");});}
 
 if(REAL){S=seed();S.teacher={name:"Mudathir M. Salahudeen"};rInit();}
 else if(WANT_LIVE){S=seed();S.teacher={name:"Mudathir M. Salahudeen"};persist=function(){};["login","staff-login","enrol"].forEach(function(k){VIEWS[k]=rOffline;});render();}
