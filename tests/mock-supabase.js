@@ -214,7 +214,7 @@
         var body = (opts && opts.body) || {}, p = me(); DB.calls.push([name, body]); save();
         return new Promise(function (res) {
           setTimeout(function () {
-            if (!p) return res(fail(401, { error: "Please log in again, then try once more." }));
+            if (!p && name !== "join-waitlist") return res(fail(401, { error: "Please log in again, then try once more." }));
             if (name === "start-payment") {
               var c = DB.courses.filter(function (x) { return x.id === body.course_id; })[0];
               if (!c || !c.is_active) return res(fail(400, { error: "This course is not open for enrollment right now." }));
@@ -231,6 +231,11 @@
               if (!pay || (pay.user_id !== p.id && p.role !== "super_admin")) return res(fail(404, { error: "We could not find that payment." }));
               return res({ data: { status: settle(body.reference) }, error: null });
             }
+            if (name === "join-waitlist") {
+              if (DB.waitlist.some(function (w) { return w.course_id === body.course_id && w.email === body.email; })) return res({ data: { ok: true, already: true }, error: null });
+              DB.waitlist.push({ id: "w" + (DB.seq++), course_id: body.course_id, full_name: body.full_name, email: body.email, phone: body.phone, note: body.note, created_at: new Date().toISOString() });
+              DB.calls.push(["mail", body.email]); save(); return res({ data: { ok: true, emailed: true }, error: null });
+            }
             if (name === "add-student") {
               if (p.role !== "super_admin") return res(fail(403, { error: "Only the super admin or an admin of this course can add students." }));
               var email = String(body.email || "").trim().toLowerCase(), coh = DB.cohorts.filter(function (x) { return x.is_open; })[0];
@@ -242,7 +247,7 @@
               var refx = null;
               if (body.amount_naira > 0) { refx = "TSC-OFF-" + (DB.seq++); DB.payments.push({ reference: refx, user_id: prof.id, email: email, course_id: body.course_id, cohort_id: coh.id, amount_kobo: body.amount_naira * 100, currency: "NGN", status: "paid", channel: "offline", paid_at: new Date().toISOString(), note: "Paid outside the website.", created_at: new Date().toISOString() }); }
               DB.enrollments.push({ id: "e" + (DB.seq++), user_id: prof.id, course_id: body.course_id, cohort_id: coh.id, status: "active", payment_reference: refx, created_at: new Date().toISOString() });
-              save(); return res({ data: { created: created, password: pw, email: email, full_name: prof.full_name, course: "Data Analysis", cohort: coh.name }, error: null });
+              save(); return res({ data: { emailed: true, created: created, password: pw, email: email, full_name: prof.full_name, course: "Data Analysis", cohort: coh.name }, error: null });
             }
             res(fail(404, { error: "No such function" }));
           }, 30);

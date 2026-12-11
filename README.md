@@ -62,6 +62,13 @@ These rules live in the database, so they hold even if someone edits the website
 - **Waitlist.** Courses with `enroll_status = 'waitlist'` show no price. Visitors leave their name, email and phone; staff see them under Waitlist and can download a CSV.
 - **Add a student.** Staff → Students → Add a student, for people who paid directly. It creates the account with a temporary password (shown once), records an offline payment and enrolls them in the open class. This is the `add-student` function.
 
+## Email
+
+Emails go out through a Gmail account using a Google app password (no domain needed). Set these under Supabase → Edge Functions → Secrets:
+`GMAIL_USER` (the Gmail address) and `GMAIL_APP_PASSWORD` (16-character app password). Optional: `ADMIN_EMAIL` for new-waitlist notices (defaults to `GMAIL_USER`).
+The same Gmail and app password go in Supabase → Authentication → Emails → SMTP Settings (host `smtp.gmail.com`, port 465) so password-reset emails reach students.
+Personal Gmail allows about 500 emails a day.
+
 ## Going live
 
 1. Get Paystack to approve TSC as a Registered Business.

@@ -1432,7 +1432,7 @@ function vCatalog(){
 function vWaitlist(id){
   var c=course(id),w=ui.wl&&ui.wl.id===id?ui.wl:(ui.wl={id:id,name:S.auth?S.student.name:"",email:"",phone:"",note:"",err:{}});
   var f=function(k,label,type,ph,extra){return '<label class="fld">'+label+'<input type="'+type+'" id="wl-'+k+'" name="'+k+'" value="'+esc(w[k]||"")+'" placeholder="'+ph+'"'+(extra||"")+(w.err[k]?' aria-invalid="true" class="bad"':'')+'>'+(w.err[k]?'<span class="ferr">'+w.err[k]+'</span>':'')+'</label>';};
-  var body=w.done?'<h2 style="font-size:24px">You are on the list</h2><p>We will tell you at <b>'+esc(w.email)+'</b> when <b>'+esc(c.name)+'</b> opens.</p><div style="display:flex;gap:10px;flex-wrap:wrap"><a class="btn" href="#catalog">See other courses</a><a class="btn line" href="#home">Back to home</a></div>':
+  var body=w.done?'<h2 style="font-size:24px">You are on the list</h2><p>'+(w.emailed?'We sent a confirmation to <b>'+esc(w.email)+'</b>. Check your spam folder if you cannot see it. ':w.already?'You were already on this list. ':'')+'We will email <b>'+esc(w.email)+'</b> when <b>'+esc(c.name)+'</b> opens.</p><div style="display:flex;gap:10px;flex-wrap:wrap"><a class="btn" href="#catalog">See other courses</a><a class="btn line" href="#home">Back to home</a></div>':
     '<h2 style="font-size:24px">Join the waitlist</h2><p class="note">'+esc(c.name)+' is not open yet. Leave your details and we will tell you when it opens. There is nothing to pay now.</p>'+
     (w.err.form?'<p class="ferr" role="alert">'+esc(w.err.form)+'</p>':'')+
     '<form data-form="waitlist" data-id="'+c.id+'" novalidate>'+f("name","Full name","text","Your full name",' autocomplete="name"')+f("email","Email address","email","you@example.com",' autocomplete="email" inputmode="email"')+
@@ -2610,10 +2610,10 @@ function rCsvDownload(rows,name){
 async function rWaitJoin(f){
   var w=ui.wl;if(!wlCheck(f)){render();var fe=document.querySelector(".bad");if(fe)fe.focus();return;}
   w.busy=true;render();
-  var r=await sb.from("waitlist").insert({course_id:f.dataset.id,full_name:w.name,email:w.email.toLowerCase(),phone:w.phone,note:w.note||null});
-  w.busy=false;
-  if(r.error&&!/duplicate|unique|23505/i.test(r.error.message+(r.error.code||""))){w.err={form:"We could not save your details. Please try again."};render();return;}
-  w.done=true;render();toast("You are on the waitlist");}
+  try{var r=await callFn("join-waitlist",{course_id:f.dataset.id,full_name:w.name,email:w.email.toLowerCase(),phone:w.phone,note:w.note||null});
+    w.emailed=!!(r&&r.emailed);w.already=!!(r&&r.already);}
+  catch(e){w.busy=false;w.err={form:e.message||"We could not save your details. Please try again."};render();return;}
+  w.busy=false;w.done=true;render();toast("You are on the waitlist");}
 
 /* ---------- staff: add a student who paid outside the website ---------- */
 function rAddStudentCard(){
@@ -2621,7 +2621,7 @@ function rAddStudentCard(){
   if(!open.length)return "";
   if(a.result){var x=a.result;
     return '<section class="card addres"><h2>'+esc(x.full_name)+' is on '+esc(x.course)+'</h2>'+
-      (x.created?'<p>We made an account for <b>'+esc(x.email)+'</b>. Send them these login details:</p><div class="cred"><div><span class="note">Website</span><b>'+esc(location.origin)+'</b></div><div><span class="note">Email</span><b>'+esc(x.email)+'</b></div><div><span class="note">Temporary password</span><b><code id="temp-pass">'+esc(x.password)+'</code></b></div></div>'+
+      (x.emailed?'<p class="pill good" style="display:inline-block;margin-bottom:8px">Login details emailed to '+esc(x.email)+'</p>':'')+(x.created?'<p>We made an account for <b>'+esc(x.email)+'</b>. '+(x.emailed?'Keep these details in case they need them again:':'Send them these login details:')+'</p><div class="cred"><div><span class="note">Website</span><b>'+esc(location.origin)+'</b></div><div><span class="note">Email</span><b>'+esc(x.email)+'</b></div><div><span class="note">Temporary password</span><b><code id="temp-pass">'+esc(x.password)+'</code></b></div></div>'+
         '<p class="note">They should change the password on My account after logging in. This password is shown only once.</p><button type="button" class="btn line small" data-act="r-copy-login">Copy login details</button>':
         '<p><b>'+esc(x.email)+'</b> already had an account. They can log in with their own password and will see the course now.</p>')+
       '<div style="margin-top:10px"><button type="button" class="btn" data-act="r-add-again">Add another student</button></div></section>';}

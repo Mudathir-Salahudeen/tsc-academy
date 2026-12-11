@@ -3,6 +3,7 @@
 // records the payment as an offline payment, and enrolls the student in the open class.
 import { adminClient, callerFrom } from "../_shared/supabase.ts";
 import { json, preflight } from "../_shared/http.ts";
+import { sendMail } from "../_shared/mail.ts";
 
 const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 
@@ -90,7 +91,18 @@ Deno.serve(async (req) => {
       if (error) throw new Error(error.message);
     }
 
-    return json(req, { created, password, email, full_name: profile.full_name || fullName, course: course.name, cohort: cohort.name });
+    // Email the student their login details (or a note that the course is now on their account).
+    const site = req.headers.get("Origin") || "https://tsc-academy.pages.dev";
+    const name = profile.full_name || fullName, first = name.split(" ")[0];
+    const emailed = await sendMail({
+      to: email,
+      subject: `Your place on ${course.name} at The Software Chasers`,
+      text: created
+        ? `Hello ${first},\n\nWelcome to ${course.name} (${cohort.name} class). Your student account is ready.\n\nWebsite: ${site}\nEmail: ${email}\nTemporary password: ${password}\n\nLog in with these details, then change your password under My account. Your sessions, slides and data files are under My courses, and each session opens on its class day.\n\nIf you have a question, just reply to this email.\n\nThe Software Chasers`
+        : `Hello ${first},\n\nYou now have access to ${course.name} (${cohort.name} class).\n\nLog in at ${site} with your usual email and password. Your sessions, slides and data files are under My courses, and each session opens on its class day.\n\nIf you forgot your password, use "Forgot password" on the login page.\n\nThe Software Chasers`,
+    });
+
+    return json(req, { created, password, email, full_name: name, course: course.name, cohort: cohort.name, emailed });
   } catch (e) {
     console.error("add-student failed", e);
     return json(req, { error: "Could not add the student. Please try again." }, 500);
