@@ -67,7 +67,7 @@ export function brandedHtml(b: Branded): string {
   const p = (t: string) => `<p style="margin:0 0 16px;font:400 15px/1.6 ${FONT};color:${DARK}">${linkify(esc(t)).replace(/\n/g, "<br>")}</p>`;
   const details = b.details?.length
     ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${TINT};border-radius:12px;margin:4px 0 20px"><tr><td style="padding:16px 18px">` +
-      b.details.map(([k, v]) => `<div style="font:600 12px/1.4 ${FONT};color:${MUTED};text-transform:uppercase;letter-spacing:.04em">${esc(k)}</div><div style="font:700 16px/1.5 ${FONT};color:${DARK};margin:0 0 10px;word-break:break-all">${esc(v)}</div>`).join("") +
+      b.details.map(([k, v]) => `<div style="font:600 12px/1.4 ${FONT};color:${MUTED};text-transform:uppercase;letter-spacing:.04em">${esc(k)}</div><div style="font:700 16px/1.5 ${FONT};color:${DARK};margin:0 0 10px;word-break:break-word;overflow-wrap:anywhere">${esc(v)}</div>`).join("") +
       `</td></tr></table>`
     : "";
   const button = b.button

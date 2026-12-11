@@ -19,7 +19,7 @@
       profiles: [
         { id: "u-sam", email: "sam@tsc.test", full_name: "Mudathir Salahudeen", phone: "08030000000", learner_type: null, child_name: null, role: "super_admin" },
         { id: "u-ada", email: "ada@tsc.test", full_name: "Ada Obi", phone: "08030000001", learner_type: "Worker", child_name: null, role: "student" }],
-      payments: [], enrollments: [], course_staff: [], lessons: [], lesson_content: [], lesson_answers: [], lesson_files: [], waitlist: [], coupons: [], coupon_redemptions: [], objects: {}, paystack: {}, seq: 1, calls: []
+      payments: [], enrollments: [], course_staff: [], lessons: [], lesson_content: [], lesson_answers: [], lesson_files: [], waitlist: [], coupons: [], coupon_redemptions: [], coupon_invites: [], objects: {}, paystack: {}, seq: 1, calls: []
     };
   }
   var DB = load() || seed();
@@ -181,6 +181,7 @@
         return Promise.resolve({ data: { user: { id: id, email: email, identities: [{}] }, session: s }, error: null });
       },
       signOut: function () { localStorage.removeItem(SKEY); emit("SIGNED_OUT"); return Promise.resolve({ error: null }); },
+      resend: function (o) { DB.calls.push(["resend", o.email, o.type]); save(); return Promise.resolve({ data: {}, error: null }); },
       resetPasswordForEmail: function (email, opts) { DB.calls.push(["reset", email, opts && opts.redirectTo]); save(); return Promise.resolve({ data: {}, error: null }); },
       updateUser: function (o) {
         var s = session(); if (!s) return Promise.resolve({ data: null, error: { message: "Not logged in" } });
@@ -252,6 +253,13 @@
               DB.payments.push({ reference: ref, user_id: p.id, email: p.email, course_id: c.id, cohort_id: co.id, amount_kobo: pay * 100, currency: "NGN", status: "pending", channel: null, paid_at: null, note: null, coupon_code: code || null, discount_kobo: disc * 100, created_at: new Date().toISOString() });
               save();
               return res({ data: { reference: ref, access_code: "AC_" + ref, amount_naira: pay, fee_naira: c.fee_naira, discount_naira: disc, coupon: code || null, course: c.name, cohort: co.name }, error: null });
+            }
+            if (name === "send-coupon") {
+              if (p.role !== "super_admin") return res(fail(403, { error: "Only the super admin or an admin of this course can send this coupon." }));
+              var cpn = DB.coupons.filter(function (x) { return x.code === body.code; })[0];
+              if (!cpn) return res(fail(404, { error: "That coupon does not exist." }));
+              var outs = (body.emails || []).map(function (em) { em = String(em).toLowerCase(); DB.coupon_invites.push({ code: body.code, email: em, sent: true, created_at: new Date().toISOString() }); DB.calls.push(["coupon-mail", em, body.code, body.message || ""]); return { email: em, sent: true }; });
+              save(); return res({ data: { sent: outs.length, failed: 0, results: outs }, error: null });
             }
             if (name === "verify-payment") {
               var pay = DB.payments.filter(function (x) { return x.reference === body.reference; })[0];

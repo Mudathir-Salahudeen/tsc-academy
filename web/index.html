@@ -993,6 +993,14 @@ body.fvopen{overflow:hidden}
 .cpmeta{display:flex;flex-wrap:wrap;gap:4px 16px;color:var(--muted);font-size:13.5px}
 .cpact{display:flex;gap:8px;flex-wrap:wrap}
 @media (max-width:640px){.cpgrid{grid-template-columns:1fr}.cpmade{flex-direction:column;align-items:flex-start}.cpoff{margin-left:0}}
+.cpmail{display:flex;flex-direction:column;gap:10px;padding:14px;border-radius:12px;background:var(--tint)}
+.cpmail .fld{margin:0}.cpmail textarea{resize:vertical}
+.cpmail .hint{font-size:12.5px;color:var(--muted);font-weight:400}
+.cpmail .cpgo{gap:8px}
+.cpinv{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.cpinv .note{margin-right:4px;font-size:13px}
+.cpchip{font-size:12.5px;padding:4px 10px;border-radius:999px;background:var(--tint);color:var(--muted)}
+.cpchip.used{background:color-mix(in srgb,var(--good) 14%,transparent);color:var(--good);font-weight:600}
 </style>
 </head>
 <body>
@@ -2312,6 +2320,7 @@ async function rLoadStaff(){
 /* ---------- routes and tabs ---------- */
 function rRoute(h){
   if(!LV.pub&&/^(catalog|enrol|course-.+|waitlist-.+)$/.test(h))return LV.pubErr?"r-pub-err":"r-pub-loading";
+  if(h==="enrol")rInviteSeed();
   if(!LV.ready&&PORTAL_RE.test(h))return "r-loading";
   if(h==="reset-password"&&(ui.recovery||S.auth))return "reset-password";
   if(h==="signup"&&!S.auth)return "signup";
@@ -2327,7 +2336,7 @@ function rTabs(){
 
 /* ---------- login, sign-up, password reset ---------- */
 function rSide(eyebrow,title,text,points){return '<div class="lside"><span class="eyebrow" style="color:#fff;opacity:.85">'+eyebrow+'</span><h1>'+title+'</h1><p>'+text+'</p>'+(points?'<ul class="lpoints">'+points.map(function(x){return '<li>'+x+'</li>';}).join("")+'</ul>':'')+'</div>';}
-function rMsg(){return ui.authMsg?'<p class="ferr" role="alert">'+esc(ui.authMsg)+'</p>':'';}
+function rMsg(){return ui.authMsg?'<p class="ferr" role="alert">'+esc(ui.authMsg)+'</p>'+(ui.unconf?'<p><button type="button" class="btn line small" id="resend-confirm" data-act="r-resend"'+(ui.busy?" disabled":"")+'>Send me a new confirmation link</button></p>':''):'';}
 function rPass(name,ac,ph,bad){return '<label class="fld">'+name+'<span class="pwrap"><input type="password" id="login-pass" name="pass" autocomplete="'+ac+'" placeholder="'+ph+'"'+(bad?' aria-invalid="true" class="bad"':'')+'><button type="button" class="pshow" id="pass-show" data-act="pass-show" aria-label="Show password">Show</button></span>'+(bad?'<span class="ferr">'+bad+'</span>':'')+'</label>';}
 function rLogin(role){
   var staff=role==="teacher",side=staff?rSide("Staff area","Staff login","For the super admin and course admins.",["See payments and enrollments","Manage course fees","Give admins access to courses"]):rSide("Student portal","Welcome back","Pick up where you stopped.",["See your courses and cohort","See your payments and receipts","Join classes when they start"]);
@@ -2389,6 +2398,7 @@ function rTestMode(){
   if(LV.testMode===undefined){LV.testMode=!!CFG.testMode;if(!LV.modeAsked){LV.modeAsked=true;callFn("start-payment",{mode_check:true}).then(function(d){if(typeof d.test_mode==="boolean"&&d.test_mode!==LV.testMode){LV.testMode=d.test_mode;render();}}).catch(function(){});}}
   return LV.testMode;}
 function rEnPay(e,c){
+  if(e.cpAuto&&!rCp(e)&&!e.cpBusy){e.cpAuto=false;setTimeout(function(){rCouponCheck(e,e.cpTry);},0);}
   var p=LV.profile||{},busy=e.paying==="starting"||e.paying==="open"||e.paying==="checking",after=e.paying==="pending"||e.paying==="closed";
   var state={starting:"Opening the payment window…",open:"Finish paying in the Paystack window. Keep this page open.",checking:"Confirming your payment with Paystack…",
     pending:"We have not seen the payment yet. A bank transfer can take a few minutes to clear. It will show on your dashboard once it does.",
@@ -2566,12 +2576,12 @@ async function rLogout(){try{await sb.auth.signOut();}catch(e){}
 async function rSubmit(k,f,v){
   var pw=f.elements.pass?f.elements.pass.value:"",e,er,r,go;
   if(k==="r-login"){
-    ui.loginEmail=v("email");ui.authMsg="";
+    ui.loginEmail=v("email");ui.authMsg="";ui.unconf=false;
     if(!ui.loginEmail||!pw){ui.authMsg="Enter your email and password.";render();return;}
     ui.busy=true;render();r=await sb.auth.signInWithPassword({email:ui.loginEmail,password:pw});ui.busy=false;
-    if(r.error){ui.authMsg=/invalid/i.test(r.error.message)?"That email and password do not match. Try again, or reset your password.":/confirm/i.test(r.error.message)?"Please confirm your email first. Check your inbox for the link.":r.error.message;render();return;}
+    if(r.error){ui.authMsg=/invalid/i.test(r.error.message)?"That email and password do not match. Try again, or reset your password.":/confirm/i.test(r.error.message)?"Please confirm your email first. Check your inbox for the link, or get a new one below.":r.error.message;ui.unconf=/confirm/i.test(r.error.message);render();return;}
     try{await rLoadUser();}catch(x){}
-    go=ui.afterLogin||tabsFor()[0][0];ui.afterLogin=null;location.hash=go;render();toast("Welcome back");return;}
+    go=ui.afterLogin||rInviteHome();ui.afterLogin=null;location.hash=go;render();toast("Welcome back");return;}
   if(k==="r-forgot"){
     var em=v("email");ui.loginEmail=em;
     if(!EMAIL_RE.test(em)){ui.authMsg="Enter a valid email address.";render();return;}
@@ -2583,7 +2593,7 @@ async function rSubmit(k,f,v){
     if(bad){if(k==="r-reset"){ui.authMsg=bad;render();}else toast(bad);return;}
     ui.busy=true;render();r=await sb.auth.updateUser({password:pw});ui.busy=false;
     if(r.error){if(k==="r-reset"){ui.authMsg=r.error.message;render();}else toast(r.error.message);return;}
-    if(k==="r-reset"){ui.recovery=false;ui.authMsg="";try{await rLoadUser();}catch(x){}location.hash=tabsFor()[0][0];render();}else{f.reset();render();}
+    if(k==="r-reset"){ui.recovery=false;ui.authMsg="";try{await rLoadUser();}catch(x){}location.hash=rInviteHome();render();}else{f.reset();render();}
     toast("Password saved");return;}
   if(k==="r-signup"||k==="en-details"){
     var s=k==="r-signup"?ui.su:EN();er={};
@@ -2627,6 +2637,7 @@ async function rSubmit(k,f,v){
 
 /* ---------- start-up ---------- */
 async function rStart(){
+  rInviteRead();
   var h=location.hash||"",authHash=/access_token=|refresh_token=|type=recovery|error_description=/.test(h);
   var err=(h.match(/error_description=([^&]+)/)||[])[1];
   if(err)ui.authMsg=decodeURIComponent(err.replace(/\+/g," "));
@@ -2637,7 +2648,7 @@ async function rStart(){
   render();
   await rLoadPublicFirst();
   try{await rLoadUser();}catch(e){console.warn("Could not load the account",e);}
-  if(authHash)history.replaceState(null,"",location.pathname+location.search+(ui.recovery?"#reset-password":ui.authMsg?"#login":S.auth?"#"+tabsFor()[0][0]:"#home"));
+  if(authHash)history.replaceState(null,"",location.pathname+location.search+(ui.recovery?"#reset-password":ui.authMsg?"#login":S.auth?"#"+rInviteHome():"#home"));
   LV.ready=true;render();
 }
 async function rLoadPublicFirst(){
@@ -2674,6 +2685,8 @@ function rInit(){
     else if(a==="r-cp-copy")rCopy(id);
     else if(a==="r-cp-who"){ui.cpOpen=ui.cpOpen===id?null:id;render();}
     else if(a==="r-cp-toggle")rCouponToggle(id);
+    else if(a==="r-cp-mail"){ui.cpMail=ui.cpMail===id?null:id;ui.cpSent=null;render();var mt=document.getElementById("cpm-emails");if(mt)mt.focus();}
+    else if(a==="r-resend")rResend();
     else if(a==="r-csv")rCsv();
     else if(a==="r-staff-edit"){var st=RC.staff&&RC.staff.data||[],p=st.filter(function(x){return x.email===id;})[0];ui.rsEdit=p?{email:p.email,role:p.role,courses:p.courses}:null;render();}
     else if(a==="r-staff-remove"){sb.rpc("set_staff",{p_email:id,p_role:"student",p_courses:[]}).then(function(r){toast(r.error?r.error.message:"Removed from staff");rStale("staff");render();});}
@@ -2697,11 +2710,11 @@ function rInit(){
   },true);
   document.addEventListener("submit",function(ev){
     var f=ev.target,k=f.dataset&&f.dataset.form;
-    if(["r-login","r-forgot","r-reset","r-signup","en-details","r-en-continue","r-profile","r-password","r-course","r-staff","waitlist","r-upload","r-add-student","r-time-all","r-ls-edit","r-ls-rec","r-coupon","r-cp-new"].indexOf(k)<0)return;
+    if(["r-login","r-forgot","r-reset","r-signup","en-details","r-en-continue","r-profile","r-password","r-course","r-staff","waitlist","r-upload","r-add-student","r-time-all","r-ls-edit","r-ls-rec","r-coupon","r-cp-new","r-cp-send"].indexOf(k)<0)return;
     ev.preventDefault();ev.stopPropagation();
     var v=function(n){return f.elements[n]?String(f.elements[n].value).trim():"";};
-    var other={waitlist:rWaitJoin,"r-upload":rUpload,"r-time-all":rTimeAll,"r-ls-edit":rLessonEdit,"r-ls-rec":rLessonRec,"r-coupon":rCouponApply,"r-cp-new":rCouponCreate,"r-add-student":function(f){return rAddStudent(f,v);}}[k];
-    if(other){Promise.resolve(other(f)).catch(function(err){if(ui.wl)ui.wl.busy=false;if(ui.up)ui.up.busy=false;ui.cpBusy=false;if(ui.en)ui.en.cpBusy=false;toast((err&&err.message)||"Something went wrong. Please try again.");render();});return;}
+    var other={waitlist:rWaitJoin,"r-upload":rUpload,"r-time-all":rTimeAll,"r-ls-edit":rLessonEdit,"r-ls-rec":rLessonRec,"r-coupon":rCouponApply,"r-cp-new":rCouponCreate,"r-cp-send":rCouponSend,"r-add-student":function(f){return rAddStudent(f,v);}}[k];
+    if(other){Promise.resolve(other(f)).catch(function(err){if(ui.wl)ui.wl.busy=false;if(ui.up)ui.up.busy=false;ui.cpBusy=false;ui.cpSending=false;if(ui.en)ui.en.cpBusy=false;toast((err&&err.message)||"Something went wrong. Please try again.");render();});return;}
     rSubmit(k,f,v).catch(function(err){ui.busy=false;if(ui.en)ui.en.busy=false;toast((err&&err.message)||"Something went wrong. Please try again.");render();});
   },true);
   document.addEventListener("input",function(ev){var t=ev.target;if(t.dataset&&t.dataset.su&&ui.su)ui.su[t.dataset.su]=t.value;});
@@ -3193,13 +3206,14 @@ function rCouponBox(e,busy){
   return '<form data-form="r-coupon" class="cpform" novalidate><label class="fld">Coupon code<input type="text" name="code" id="cp-code" value="'+esc(e.cpTry||"")+'" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="e.g. TSC-50OFF"'+(e.cpErr?' aria-invalid="true" class="bad"':'')+'></label>'+
     '<button class="btn line" id="cp-apply"'+(e.cpBusy?" disabled":"")+'>'+(e.cpBusy?"Checking…":"Apply")+'</button>'+
     (e.cpErr?'<span class="ferr" role="alert">'+esc(e.cpErr)+'</span>':'')+'</form>';}
-async function rCouponApply(f){
-  var e=EN(),c=e.course&&course(e.course);if(!c)return;
-  var code=String(f.elements.code.value||"").trim().toUpperCase();e.cpTry=code;
+async function rCouponApply(f){return rCouponCheck(EN(),String(f.elements.code.value||""));}
+async function rCouponCheck(e,raw){
+  var c=e.course&&course(e.course);if(!c)return;
+  var code=String(raw||"").trim().toUpperCase();e.cpTry=code;
   if(!code){e.cpErr="Type the coupon code.";render();return;}
-  e.cpBusy=true;e.cpErr="";render();
+  e.cpBusy=true;e.cpErr="";e.cpOpen=true;render();
   try{var d=await callFn("start-payment",{course_id:c.id,coupon:code,preview:true});
-    e.cp={course:c.id,code:d.coupon,percent:d.percent_off,discount:d.discount_naira,pay:d.pay_naira};e.cpOpen=false;e.cpTry="";toast(d.pay_naira===0?"Coupon applied. This course is free for you.":"Coupon applied");}
+    e.cp={course:c.id,code:d.coupon,percent:d.percent_off,discount:d.discount_naira,pay:d.pay_naira};e.cpOpen=false;e.cpTry="";rInviteClear();toast(d.pay_naira===0?"Coupon applied. This course is free for you.":"Coupon applied");}
   catch(err){e.cpErr=err.message||"We could not check that code.";}
   e.cpBusy=false;render();var i=document.getElementById(e.cpErr?"cp-code":"en-pay");if(i)i.focus();}
 
@@ -3214,11 +3228,12 @@ function enSummary(){var e=EN(),c=e.course&&course(e.course);
 
 /* Staff: make, list and turn off coupons. */
 function rLoadCoupons(){return Promise.all([sb.from("coupons").select("code,course_id,percent_off,expires_at,max_uses,note,is_active,created_at").order("created_at",{ascending:false}),
-  sb.from("coupon_redemptions").select("code,user_id,course_id,cohort_id,payment_reference,percent_off,discount_kobo,paid_kobo,created_at").order("created_at",{ascending:false})]).then(async function(r){
-  var cs=q(r[0])||[],rs=q(r[1])||[],ids=[];rs.forEach(function(x){if(ids.indexOf(x.user_id)<0)ids.push(x.user_id);});
+  sb.from("coupon_redemptions").select("code,user_id,course_id,cohort_id,payment_reference,percent_off,discount_kobo,paid_kobo,created_at").order("created_at",{ascending:false}),
+  sb.from("coupon_invites").select("code,email,sent,created_at").order("created_at",{ascending:false})]).then(async function(r){
+  var cs=q(r[0])||[],rs=q(r[1])||[],inv=q(r[2])||[],ids=[];rs.forEach(function(x){if(ids.indexOf(x.user_id)<0)ids.push(x.user_id);});
   var ps=ids.length?(q(await sb.from("profiles").select("id,full_name,email,phone").in("id",ids))||[]):[],pm={};ps.forEach(function(p){pm[p.id]=p;});
   rs.forEach(function(x){x.who=pm[x.user_id]||{};});
-  return {coupons:cs,uses:rs};});}
+  return {coupons:cs,uses:rs,invites:inv};});}
 function rCpStatus(x,used){
   if(!x.is_active)return ["","Turned off"];
   if(new Date(x.expires_at).getTime()<Date.now())return ["bad","Expired"];
@@ -3251,9 +3266,10 @@ function rCoupons(){
     return '<div class="cpitem'+(st[1]==="Active"?'':' dim')+'"><div class="cptop"><code class="cpc">'+esc(x.code)+'</code><span class="pill '+st[0]+'">'+st[1]+'</span>'+
       '<span class="cpoff">'+(x.percent_off===100?'Free':x.percent_off+'% off')+'</span></div>'+
       '<div class="cpmeta"><span>'+esc(x.course_id?cname(x.course_id):"Any course")+'</span><span>Ends '+d(x.expires_at)+'</span><span>Used '+used+(x.max_uses?' of '+x.max_uses:'')+'</span>'+(x.note?'<span>'+esc(x.note)+'</span>':'')+'</div>'+
-      '<div class="cpact"><button type="button" class="btn small line" data-act="r-cp-copy" data-id="'+esc(x.code)+'">Copy</button>'+
+      '<div class="cpact">'+(st[1]==="Active"?'<button type="button" class="btn small" data-act="r-cp-mail" data-id="'+esc(x.code)+'" aria-expanded="'+(ui.cpMail===x.code)+'">Email it</button>':'')+'<button type="button" class="btn small line" data-act="r-cp-copy" data-id="'+esc(x.code)+'">Copy</button>'+
       (used?'<button type="button" class="btn small line" data-act="r-cp-who" data-id="'+esc(x.code)+'" aria-expanded="'+open+'">'+(open?'Hide':'Who used it')+'</button>':'')+
       '<button type="button" class="btn small line" data-act="r-cp-toggle" data-id="'+esc(x.code)+'">'+(x.is_active?'Turn off':'Turn on')+'</button></div>'+
+      (ui.cpMail===x.code&&st[1]==="Active"?rCouponMailForm(x):'')+rCpInvited(x,cd,us)+
       (open?'<div class="tablewrap"><table><thead><tr><th>Learner</th><th>Course</th><th>Discount</th><th>Paid</th><th>Date</th></tr></thead><tbody>'+us.map(function(u){
         return '<tr><td>'+esc(u.who.full_name||"")+'<div class="sub">'+esc(u.who.email||"")+'</div></td><td>'+esc(cname(u.course_id))+'</td><td class="num">'+rMoney(u.discount_kobo)+'</td><td class="num">'+rMoney(u.paid_kobo)+'</td><td>'+d(u.created_at)+'</td></tr>';}).join("")+'</tbody></table></div>':'')+'</div>';}).join("")+'</div>':'<p class="note">No coupons yet. Make one above.</p>')+'</section>';
   return h;}
@@ -3276,6 +3292,47 @@ async function rCouponToggle(code){
   if(r.error||!r.data||!r.data.length){toast(r.error?r.error.message:"You cannot change this coupon");return;}
   rStale("coupons");render();toast(x.is_active?"Coupon turned off":"Coupon turned on");}
 function rCopy(t){(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(function(){toast("Copied "+t);},function(){toast("Copy failed. Select the code and copy it.");});}
+
+/* Invite links from coupon emails: /?coupon=CODE&course=da#enrol. Kept in this browser for 14 days so it survives
+   logging in, a password reset or an email confirmation link. */
+var INV_KEY="tsc-invite";
+function rInvite(){try{var x=JSON.parse(localStorage.getItem(INV_KEY)||"null");if(x&&Date.now()-x.t<14*864e5)return x;}catch(e){}return null;}
+function rInviteClear(){try{localStorage.removeItem(INV_KEY);}catch(e){}}
+function rInviteRead(){try{var u=new URLSearchParams(location.search),code=(u.get("coupon")||"").trim().toUpperCase(),cid=(u.get("course")||"").trim();
+  if(/^[A-Z0-9-]{4,30}$/.test(code)){localStorage.setItem(INV_KEY,JSON.stringify({code:code,course:/^[a-z0-9]{1,20}$/.test(cid)?cid:"",t:Date.now()}));
+    u.delete("coupon");u.delete("course");var q=u.toString();history.replaceState(null,"",location.pathname+(q?"?"+q:"")+location.hash);}}catch(e){}}
+function rInviteHome(){return rInvite()&&S.role!=="teacher"?"enrol":tabsFor()[0][0];}
+function rInviteSeed(){var iv=rInvite();if(!iv||!LV.pub)return;var e=EN();if(e.inv===iv.code)return;e.inv=iv.code;
+  var c=iv.course&&course(iv.course);
+  if(c&&openCourses().some(function(x){return x.id===c.id;})&&e.step===1){e.course=c.id;e.step=2;}
+  e.cpTry=iv.code;e.cpOpen=true;e.cpAuto=true;}
+async function rResend(){var em=ui.loginEmail;if(!EMAIL_RE.test(em||"")){toast("Type your email address first");return;}
+  ui.busy=true;render();var r=await sb.auth.resend({type:"signup",email:em,options:{emailRedirectTo:location.origin+location.pathname}});ui.busy=false;
+  if(r.error){ui.authMsg=/rate|seconds|too many/i.test(r.error.message)?"Please wait a minute, then try again.":r.error.message;render();return;}
+  ui.unconf=false;ui.authMsg="";render();toast("Sent. Open the link in your email, then log in.");}
+
+/* Staff: email a coupon to people. */
+function rCouponMailForm(x){
+  var sent=ui.cpSent&&ui.cpSent.code===x.code?ui.cpSent:null;
+  return '<form data-form="r-cp-send" data-id="'+esc(x.code)+'" class="cpmail" novalidate>'+
+    '<label class="fld">Email addresses<textarea name="emails" id="cpm-emails" rows="3" placeholder="One per line, or separated by commas"></textarea><span class="hint">Up to 20 at a time. Each person gets their own branded email with the code and a button that opens the enroll page with the code filled in.</span></label>'+
+    '<label class="fld">Personal note (optional)<textarea name="message" rows="2" maxlength="600" placeholder="e.g. Well done on your hard work. I look forward to seeing you in class."></textarea></label>'+
+    '<div class="cpgo"><button type="button" class="btn line small" data-act="r-cp-mail" data-id="'+esc(x.code)+'">Cancel</button><button class="btn small" id="cpm-send"'+(ui.cpSending?" disabled":"")+'>'+(ui.cpSending?"Sending…":"Send email")+'</button></div>'+
+    (sent?'<p class="note" role="status">'+sent.results.map(function(r){return esc(r.email)+': '+(r.sent?'sent':'<b style="color:var(--bad)">not sent</b>');}).join('<br>')+'</p>':'')+'</form>';}
+async function rCouponSend(f){
+  var code=f.dataset.id,emails=String(f.elements.emails.value||"").split(/[\s,;]+/).map(function(x){return x.trim().toLowerCase();}).filter(function(x,i,all){return x&&all.indexOf(x)===i;});
+  if(!emails.length){toast("Add at least one email address");return;}
+  var bad=emails.filter(function(x){return !EMAIL_RE.test(x);});if(bad.length){toast("Check this email address: "+bad[0]);return;}
+  ui.cpSending=true;render();
+  try{var d=await callFn("send-coupon",{code:code,emails:emails,message:String(f.elements.message.value||"").trim()});
+    ui.cpSent={code:code,results:d.results||[]};toast(d.failed?d.sent+" sent, "+d.failed+" not sent":(d.sent===1?"Email sent":d.sent+" emails sent"));}
+  catch(err){toast(err.message);}
+  ui.cpSending=false;rStale("coupons");render();}
+function rCpInvited(x,cd,us){var iv=(cd.invites||[]).filter(function(i){return i.code===x.code;}),seen={},list=[];
+  iv.forEach(function(i){if(!seen[i.email]){seen[i.email]=1;list.push(i);}});if(!list.length)return '';
+  var usedBy={};us.forEach(function(u){if(u.who&&u.who.email)usedBy[String(u.who.email).toLowerCase()]=1;});
+  return '<div class="cpinv"><span class="note">Emailed to</span>'+list.map(function(i){var u=usedBy[i.email];
+    return '<span class="cpchip'+(u?' used':'')+'" title="'+esc((i.sent?"Sent ":"Not sent ")+d(i.created_at))+'">'+esc(i.email)+' · '+(u?'used it':i.sent?'not used yet':'not sent')+'</span>';}).join("")+'</div>';}
 
 if(REAL){S=seed();S.teacher={name:"Mudathir M. Salahudeen"};rInit();}
 else if(WANT_LIVE){S=seed();S.teacher={name:"Mudathir M. Salahudeen"};persist=function(){};["login","staff-login","enrol"].forEach(function(k){VIEWS[k]=rOffline;});render();}
