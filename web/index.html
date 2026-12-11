@@ -766,12 +766,30 @@ details.fcol h3{color:var(--ink);font-size:14px;margin:0}
 .factbar>div:first-child b{color:var(--primary)}
 .factbar span{font-size:14px;color:var(--muted)}
 .band.ph.homehero{padding-bottom:120px}
+.pgrid{display:grid;grid-template-columns:1fr;gap:20px}
+.pcard{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);background:var(--surface);border:1px solid var(--line);border-radius:20px;overflow:hidden;box-shadow:0 20px 44px -30px rgba(20,15,40,.4)}
+.pimg{background:color-mix(in srgb,var(--pc) 22%,var(--surface));display:flex;align-items:center;justify-content:center;padding:20px}
+.pimg img{width:100%;height:auto;border-radius:12px;display:block;box-shadow:0 18px 36px -22px rgba(0,0,0,.5)}
+.pmark{font:800 40px var(--display);color:var(--ink)}
+.pbody{padding:28px 30px;display:flex;flex-direction:column;gap:12px;justify-content:center}
+.ptop{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.ptop h2{font:800 clamp(30px,4vw,42px)/1 var(--display);letter-spacing:-.02em}
+.ptop h2::after{content:"";display:block;width:48px;height:6px;border-radius:3px;background:var(--pc);margin-top:8px}
+.pill.plive{background:#E8F7EF!important;color:#0F6B45;border:1px solid #B5E5CB;font-weight:700}
+.pill.plive::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:#1C9A68;margin-right:6px;vertical-align:1px}
+.ptag{font:700 19px var(--display);color:var(--ink)}
+.pcard.pnext{grid-template-columns:1fr;border-style:dashed;background:var(--bg);box-shadow:none}
+.pcard.pnext h2{font:800 24px var(--display)}
+@media (min-width:1100px){.pgrid:has(.pcard:nth-child(3)){grid-template-columns:1fr 1fr}.pgrid:has(.pcard:nth-child(3)) .pcard{grid-template-columns:1fr}.pgrid:has(.pcard:nth-child(3)) .pimg img{max-width:280px}}
 .cphead{border-radius:var(--r);padding:28px;margin-bottom:4px;display:flex;flex-direction:column;gap:6px}
 @media (max-width:760px){
   .ph::after{background:linear-gradient(180deg,rgba(14,12,22,.72),rgba(14,12,22,.9))}
   .band.ph{padding-top:40px;padding-bottom:40px}
   .sbanner{min-height:180px;padding:22px}
   .meetin{grid-template-columns:1fr;gap:20px}
+  .pcard{grid-template-columns:1fr}
+  .pimg img{max-width:260px}
+  .pbody{padding:20px}
   .chero figure.demo{display:none}
   .ph .hl{white-space:normal}
   .factbar{grid-template-columns:1fr 1fr;margin-top:-36px}
@@ -1799,7 +1817,8 @@ function startVoice(id){
 /* ---------- products ---------- */
 var PRODUCTS=[{id:"stocka",name:"stocka",tag:"Take control of your business.",color:"#F9A51C",demo:"stocka app",
   about:"stocka is our app for shop owners. It tracks stock, records sales and expenses, and shows a daily report.",
-  stats:[["150+","stores"],["50,000+","sales recorded"],["₦3.8B+","processed"],["2 years","since 15 Oct 2024"]]}];
+  stats:[["150+","stores"],["50,000+","sales recorded"],["₦3.8B+","processed"],["2 years","since 15 Oct 2024"]],
+  poster:"stocka-poster.jpg",status:"Live on Google Play",soon:"App Store: coming soon",asof:"15 October 2026"}];
 DEMO.stocka=["stocka app",function(t){
   var OR="#F9A51C",ev=[[1.2,12500],[3,8040],[4.8,8000]],sales=0,exp=3000*E(P(t,6.9,7.4)),i;
   ev.forEach(function(e){sales+=e[1]*E(P(t,e[0]+.25,e[0]+.75));});
@@ -1822,13 +1841,14 @@ DEMO.stocka=["stocka app",function(t){
 }];
 function prodFig(p){return '<figure class="demo"><div class="dbar"><i></i><i></i><i></i><span>'+p.demo+'</span><b>Illustration</b></div><div class="dstage"><canvas id="demo" role="img" aria-label="Illustration of the stocka app recording sales and an expense"></canvas></div><figcaption><span>An illustration based on the stocka app, not a recording of it.</span></figcaption></figure>';}
 function vProducts(){
-  return '<section class="band tintband"><div class="in"><h1 style="font-size:clamp(28px,4vw,38px)">Products</h1><p style="max-width:60ch;font-size:17px">The Software Chasers builds software as well as teaching it. These are the products we have built.</p></div></section>'+
-   PRODUCTS.map(function(p){return '<section class="band" style="--pc:'+p.color+'"><div class="in"><div class="chero"><div class="col" style="gap:14px"><span class="note" style="font-weight:700">Product</span><h2 class="wordmark">'+p.name+'</h2><p style="font-size:20px;font-weight:700;max-width:46ch">'+p.tag+'</p><p style="max-width:52ch;color:var(--muted)">'+p.about+'</p>'+
-     '<div class="pstats">'+p.stats.map(function(x){return '<div><b>'+x[0]+'</b><span>'+x[1]+'</span></div>';}).join("")+'</div>'+
-     '<div class="meta" style="display:flex;gap:8px;flex-wrap:wrap"><span class="pill" style="background:#1B1B1F;color:#fff">On Google Play</span><span class="pill">App Store: coming soon</span></div>'+
-     '<p class="note">Figures as at the second anniversary, 15 October 2026.</p></div>'+prodFig(p)+'</div>'+
-     '<div class="pposter"><img src="stocka-poster.jpg" alt="stocka second anniversary poster: 150+ stores, 50,000+ sales, ₦3.8B+ processed, 730 days open" loading="lazy" width="820" height="1025"><div class="col" style="gap:10px"><h3 style="font-size:22px">Two years of stocka</h3><p style="max-width:44ch;color:var(--muted)">stocka opened on 15 October 2024. In two years, more than 150 stores have used it to record over 50,000 sales.</p><a class="btn" href="#catalog" style="align-self:flex-start;background:var(--pc);color:#1B1B1F">Learn to build apps like this</a></div></div></div></section>';}).join("")+
-   '<section class="band cta glow"><div class="in"><div><h2>Learn to build products like these</h2><p>Our courses teach the skills behind this work.</p></div><a class="btn big inv" href="#catalog">See courses</a></div></section>';
+  return '<section class="band ph" style="'+pbg(phu("1572246612281-38567e78054f",1800))+'"><div class="in"><div class="phtxt"><span class="eyebrow">What we build</span><h1 class="big">Products</h1><p class="lead">Software we build and run for real businesses.</p></div></div></section>'+
+   '<section class="band"><div class="in"><div class="pgrid">'+PRODUCTS.map(function(p){
+     return '<article class="pcard" style="--pc:'+p.color+'"><div class="pimg">'+(p.poster?'<img src="'+p.poster+'" alt="'+p.name+' poster" loading="lazy" width="820" height="1025">':'<span class="pmark">'+p.name+'</span>')+'</div>'+
+      '<div class="pbody"><div class="ptop"><h2>'+p.name+'</h2>'+(p.status?'<span class="pill plive">'+p.status+'</span>':'')+'</div><p class="ptag">'+p.tag+'</p><p class="note">'+p.about+'</p>'+
+      '<div class="pstats">'+p.stats.map(function(x){return '<div><b>'+x[0]+'</b><span>'+x[1]+'</span></div>';}).join("")+'</div>'+
+      '<p class="note" style="font-size:12.5px">'+(p.soon?p.soon+'. ':'')+(p.asof?'Figures as at '+p.asof+'.':'')+'</p></div></article>';}).join("")+
+     '<article class="pcard pnext"><div class="pbody"><span class="eyebrow">Coming next</span><h2>More products on the way</h2><p class="note">We are building more tools for businesses and schools. Want to build apps like these yourself?</p><a class="btn" href="#catalog" style="align-self:flex-start">See our courses</a></div></article>'+
+   '</div></div></section>';
 }
 function EN(){if(!ui.en)ui.en={step:1,course:null,name:"",email:"",phone:"",who:"",child:"",pay:"online",err:{}};return ui.en;}
 function enSummary(){var e=EN(),c=e.course&&course(e.course);
@@ -1948,7 +1968,7 @@ function render(){
   $("view").innerHTML=cur.indexOf("course-")===0?vCourseInfo(cur.slice(7)):cur.indexOf("waitlist-")===0?vWaitlist(cur.slice(9)):VIEWS[cur]();
   startScenes();placePanel();reveal();
   if(voice.on)stopVoice();
-  cancelAnimationFrame(demoRaf);if(cur.indexOf("course-")===0)startDemo(cur.slice(7));else if(cur==="products")startDemo(PRODUCTS[0].id);
+  cancelAnimationFrame(demoRaf);if(cur.indexOf("course-")===0)startDemo(cur.slice(7));;
   setMenu(false);phoneChrome(cur);if(vfix.url&&PHONE.matches&&$("welcome-video"))$("welcome-video").src=vfix.url;
   if(ui.pending){var pe=$(ui.pending);ui.pending=null;if(pe)pe.scrollIntoView();}
 }
