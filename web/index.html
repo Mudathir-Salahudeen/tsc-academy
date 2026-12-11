@@ -734,7 +734,9 @@ details.fcol h3{color:var(--ink);font-size:14px;margin:0}
 .meettxt{display:flex;flex-direction:column;gap:12px;align-items:flex-start}
 .meettxt h2{font-size:clamp(24px,3vw,32px);font-weight:800}
 .meettxt p{max-width:52ch}
-.homehero .lhero .txt{max-width:720px}
+.homehero .lhero .txt{max-width:760px;gap:20px}
+.homehero h1{font-size:clamp(34px,5vw,56px)!important;line-height:1.08}
+.band.ph.homehero{padding-top:96px;padding-bottom:96px}
 .feebox{margin:-22px -22px 4px;padding:20px 22px;background:linear-gradient(135deg,#1B1924,#2A2340);color:#fff;border-radius:var(--r) var(--r) 0 0;display:flex;flex-direction:column;gap:4px}
 .feelab{font:700 12px var(--display);letter-spacing:.08em;text-transform:uppercase;color:var(--sun)}
 .feeamt{font:800 38px var(--display);font-variant-numeric:tabular-nums;line-height:1.1;color:#fff}
@@ -747,6 +749,14 @@ details.fcol h3{color:var(--ink);font-size:14px;margin:0}
 .heroprice b{font:800 26px var(--display);color:#fff;font-variant-numeric:tabular-nums}
 .pill.feepill{background:#FFF4D6!important;color:#7A4E00;border:1px solid #F4D27A;font-weight:800;font-size:13px}
 .cfee{font-weight:800;color:var(--ink)}
+.ccard{position:relative}
+.ccard.isopen{border:2px solid var(--primary);box-shadow:0 18px 40px -22px color-mix(in srgb,var(--primary) 70%,transparent)}
+.openbadge{display:inline-flex;align-items:center;gap:6px;background:var(--sun);color:#2A1A00;font:800 11px var(--display);letter-spacing:.04em;text-transform:uppercase;padding:4px 10px;border-radius:999px;vertical-align:middle;white-space:nowrap}
+.openbadge::before{content:"";width:7px;height:7px;border-radius:50%;background:#1C9A68;box-shadow:0 0 0 3px rgba(28,154,104,.25)}
+.openbadge.onimg{position:absolute;top:12px;left:12px;z-index:2;box-shadow:0 6px 16px -6px rgba(0,0,0,.5)}
+.chero figure.demo{background:var(--surface);color:var(--ink);padding:0;border:1px solid rgba(255,255,255,.18);border-radius:18px;box-shadow:0 40px 80px -30px rgba(0,0,0,.7)}
+.ph .demo b{color:var(--primary)}
+.ph .demo .note,.ph .demo figcaption{color:var(--muted)}
 .cphead{border-radius:var(--r);padding:28px;margin-bottom:4px;display:flex;flex-direction:column;gap:6px}
 @media (max-width:760px){
   .ph::after{background:linear-gradient(180deg,rgba(14,12,22,.72),rgba(14,12,22,.9))}
@@ -1288,7 +1298,7 @@ var COHORT="January 2027",COHORT_LINE=null;
 /* A course can be open for enrollment or on a waitlist (no price shown). */
 function lenTxt(c){return c.len||c.months+" months";}
 function schedTxt(c){return c.sched||"Days to be announced";}
-function feeTxt(c){return c.wait?"Waitlist":naira(c.fee);}
+function feeTxt(c){return c.wait?"Join waitlist":naira(c.fee);}
 function openCourses(){var o=S.courses.filter(function(c){return !c.wait;});return o.length?o:S.courses;}
 function joinBtn(c,cls,label){return c.wait?'<button class="'+cls+'" data-act="wait-for" data-id="'+c.id+'">Join the waitlist</button>':'<button class="'+cls+'" data-act="enrol-for" data-id="'+c.id+'">'+label+'</button>';}
 var WHOICO=[
@@ -1310,9 +1320,9 @@ function vHome(){
     ["Get certified","Pass your assessments and download your certificate."]];
   var fees=openCourses().map(function(c){return c.fee;}),lo=Math.min.apply(null,fees),hi=Math.max.apply(null,fees);
   return '<section class="band ph homehero" id="home-hero" style="'+pbg(phu(PH.hero,1800))+'"><div class="in lhero"><div class="txt"><span class="pill" style="background:var(--surface)">'+(COHORT_LINE||"Next cohort starts "+COHORT)+'</span><h1>Learn data, AI, software and design with a tutor beside you</h1>'+
-   '<p>Learning here is personal. Your tutor teaches you live online, follows your progress and gives you feedback on your own work. For students, workers, and postgraduate and PhD researchers.</p>'+
+   ''+
    '<div style="display:flex;gap:10px;flex-wrap:wrap"><a class="btn big" id="enrol-hero" href="#enrol">Join the '+COHORT.split(" ")[0]+' cohort</a><button type="button" class="btn line big" data-scroll="home-meet"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" style="vertical-align:-2px;margin-right:6px"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg>Watch my 1-minute intro</button></div>'+
-   '<div class="chips"><span>Live with your tutor</span><span>Projects and a certificate</span><span>From '+naira(lo)+'</span></div></div></div></section>'+
+   '</div></div></section>'+
    '<section class="band meet" id="home-meet"><div class="in meetin"><div class="vwrap" id="home-tutor"><video id="welcome-video" controls playsinline preload="metadata" poster="welcome-poster.jpg" src="welcome.mp4" aria-label="Video from your tutor, '+esc(S.teacher.name)+'"></video><button type="button" class="vplay" id="welcome-play" data-act="play-welcome" aria-label="Play the video from your tutor"><svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg></button></div><div class="meettxt"><span class="eyebrow">Meet your tutor</span><h2>'+esc(S.teacher.name)+'</h2><p class="note" style="font-weight:600">'+TUTOR.role+'</p><p>Watch this one-minute video to hear how I teach and what you will build with me. I teach every class myself, mark your work and answer your questions.</p><ul class="ticks small">'+TUTOR.tags.slice(0,3).map(function(t){return '<li>'+t+'</li>';}).join("")+'</ul><div style="display:flex;gap:10px;flex-wrap:wrap"><a class="btn" id="tutor-more" href="#tutor">Get to know me</a><a class="btn line" href="#enrol">Learn with me</a></div></div></div></section>'+
    '<section class="band" id="home-what"><div class="in"><h2>Personal learning, with a tutor</h2><div class="feat">'+feats.map(function(f,i){return '<div class="fcard tilt"><span class="n">'+(i+1)+'</span><h3>'+f[0]+'</h3><p>'+f[1]+'</p></div>';}).join("")+'</div></div></section>'+
    '<section class="band bgband" id="home-who"><div class="in"><h2>Who it is for</h2><div class="feat four">'+who.map(function(f,i){return '<div class="card wcard tilt"><img class="wimg" src="'+phu(PH.who[i],640)+'" alt="" loading="lazy" width="320" height="240"><h3>'+f[0]+'</h3><p>'+f[1]+'</p></div>';}).join("")+'</div></div></section>'+
@@ -1461,7 +1471,7 @@ var INFO={
 };
 function info(c){return INFO[c.id]||c.meta||{g:"data",level:"Beginner",tag:"",learn:[],mods:[],tools:[],project:"",pre:""};}
 function catCard(c){var n=info(c);
-  return '<article class="card ccard tilt" data-search="'+esc((c.name+" "+n.tag+" "+n.tools.join(" ")+" "+n.level+" "+n.learn.join(" ")).toLowerCase())+'"><img class="cimg" src="'+cph(c,720)+'" alt="" loading="lazy" width="360" height="203"><h3 style="font-size:18px">'+esc(c.name)+'</h3><p class="note" style="font-size:14px">'+n.tag+'</p>'+
+  return '<article class="card ccard tilt'+(c.wait?'':' isopen')+'" data-search="'+esc((c.name+" "+n.tag+" "+n.tools.join(" ")+" "+n.level+" "+n.learn.join(" ")).toLowerCase())+'">'+(c.wait?'':'<span class="openbadge onimg">Enrolling now</span>')+'<img class="cimg" src="'+cph(c,720)+'" alt="" loading="lazy" width="360" height="203"><h3 style="font-size:18px">'+esc(c.name)+'</h3><p class="note" style="font-size:14px">'+n.tag+'</p>'+
    '<div class="meta"><span class="pill">'+n.level+'</span><span class="pill">'+lenTxt(c)+'</span><span class="pill'+(c.wait?' warn':' feepill')+'">'+feeTxt(c)+'</span></div>'+
    '<ul class="ticks small">'+n.learn.slice(0,3).map(function(x){return '<li>'+x+'</li>';}).join("")+'</ul>'+
    '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:auto"><a class="btn small" href="#course-'+c.id+'">View course</a>'+joinBtn(c,"btn ghost small","Enroll")+'</div></article>';}
@@ -1481,7 +1491,7 @@ function explorer(){
   return '<div class="hcourses"><div class="htabs" role="group" aria-label="Schools">'+[["all","Featured"]].concat(GROUPS).map(function(g){return '<button type="button" class="'+(f===g[0]?"on":"")+'" data-act="hcat" data-id="'+g[0]+'">'+g[1]+'</button>';}).join("")+'</div>'+
    '<div class="clist">'+list.map(function(c,k){var n=info(c),g=GROUPS.filter(function(x){return x[0]===n.g;})[0];
      return '<a class="crow" href="#course-'+c.id+'" style="--c:'+c.color+'"><span class="cnum cthumb" style="'+pbg(cph(c,200))+'">'+(k<9?"0":"")+(k+1)+'</span>'+
-      '<span class="cmain"><span class="cname">'+esc(c.name)+'</span><span class="ctag">'+n.tag+'</span></span>'+
+      '<span class="cmain"><span class="cname">'+esc(c.name)+(c.wait?'':' <span class="openbadge">Enrolling now</span>')+'</span><span class="ctag">'+n.tag+'</span></span>'+
       '<span class="cmeta"><span>'+g[1]+'</span><span>'+n.level+', '+lenTxt(c)+'</span></span>'+
       '<span class="cfee">'+feeTxt(c)+'</span><span class="cgo" aria-hidden="true">&rarr;</span></a>';}).join("")+'</div>'+
    '<a class="callink" id="all-courses-2" href="#catalog">See all '+S.courses.length+' courses &rarr;</a></div>';

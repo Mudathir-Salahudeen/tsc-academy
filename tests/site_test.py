@@ -80,7 +80,7 @@ async def live_tests(browser):
     # Courses that are not open show no price and offer the waitlist
     await go(page, "catalog")
     ml_card = await text(page, "article.ccard:has(a[href='#course-ml'])")
-    check("waitlist: a closed course shows no price", "₦" not in ml_card and "Waitlist" in ml_card, ml_card)
+    check("waitlist: a closed course shows no price", "₦" not in ml_card and "waitlist" in ml_card.lower(), ml_card)
     da_card = await text(page, "article.ccard:has(a[href='#course-da'])")
     check("catalog: Data Analysis shows its price and length", "₦100,000" in da_card and "8 weeks" in da_card, da_card)
     await go(page, "course-da")
