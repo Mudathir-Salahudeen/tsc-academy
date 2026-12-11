@@ -43,56 +43,92 @@ function esc(s: string): string {
   return s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]!));
 }
 
-const PURPLE = "#7A5CD1", DARK = "#1E1A2E", MUTED = "#6C6785", TINT = "#F1ECFD", PAGE = "#F4F1FB";
+// Same colours as the website: dark ink, gold accent, purple only for the button.
+const INK = "#1B1924", INK2 = "#2A2340", SUN = "#F4B740", PURPLE = "#7A5CD1", MUTED = "#65636F", LINE = "#E6E5EB", PAGE = "#F6F6F8", TINT = "#EFEEF3";
 const FONT = "'Plus Jakarta Sans','Segoe UI',Helvetica,Arial,sans-serif";
+const MONO = "'SFMono-Regular',Menlo,Consolas,'Courier New',monospace";
 
 export function siteUrl(req?: Request): string {
   const o = req?.headers.get("Origin");
   return (o && /^https:\/\//.test(o) ? o : Deno.env.get("SITE_URL") || "https://tsc-academy.pages.dev").replace(/\/$/, "");
 }
 
+// Course photos used on the website (Unsplash), for the top of emails.
+const PHOTOS: Record<string, string> = {
+  da: "1573164713712-03790a178651", dv: "1573496528298-f0e9d3c7ce55", ds: "1675250719891-37d4747c9e3d",
+  ml: "1620829813573-7c9e1877706f", de: "1549086802-bb458f399f05", aml: "1614508569207-3295ac89d75f",
+  air: "1573496005723-dcfdb52da3f0", dev: "1531498860502-7c67cf02f657", ux: "1634245482486-01004231a957",
+  kids: "1653566031285-8e198bca09d5",
+};
+export function coursePhoto(courseId?: string | null): string {
+  const id = (courseId && PHOTOS[courseId]) || "1531482615713-2afd69097998";
+  return `https://images.unsplash.com/photo-${id}?auto=format&fit=crop&w=1160&h=420&q=70`;
+}
+
 export type Branded = {
   site: string;
-  preheader: string;          // grey line inboxes show after the subject
-  title: string;              // big heading in the email
-  greeting?: string;          // "Hello Mudathir,"
-  paras: string[];            // body paragraphs (plain text)
-  details?: [string, string][]; // label/value box, e.g. login details
+  preheader: string;            // grey line inboxes show after the subject
+  title: string;                // big heading in the email
+  eyebrow?: string;             // small gold line above the heading, e.g. "Scholarship"
+  image?: string;               // photo under the header
+  greeting?: string;            // "Hello Mudathir,"
+  paras: string[];              // body paragraphs (plain text)
+  ticket?: { label: string; code: string; value: string; note?: string }; // coupon card
+  details?: [string, string][]; // label/value rows
   button?: { label: string; url: string };
-  after?: string[];           // paragraphs under the button
+  steps?: string[];             // numbered "what to do" list
+  after?: string[];             // paragraphs at the end
 };
 
-/** The academy's branded email: purple header with the logo, white card, button, footer. */
+/** The academy's branded email, matching the website: dark header with gold accent, photo, white card. */
 export function brandedHtml(b: Branded): string {
-  const p = (t: string) => `<p style="margin:0 0 16px;font:400 15px/1.6 ${FONT};color:${DARK}">${linkify(esc(t)).replace(/\n/g, "<br>")}</p>`;
+  const p = (t: string, extra = "") => `<p style="margin:0 0 16px;font:400 15px/1.65 ${FONT};color:${INK};${extra}">${linkify(esc(t)).replace(/\n/g, "<br>")}</p>`;
+  const image = b.image
+    ? `<tr><td style="padding:0;line-height:0;font-size:0"><img src="${esc(b.image)}" width="580" alt="" style="display:block;width:100%;max-width:580px;height:auto;border:0"></td></tr>`
+    : "";
+  const ticket = b.ticket
+    ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:6px 0 22px;border-collapse:separate"><tr><td bgcolor="${INK}" style="background:${INK};background-image:linear-gradient(135deg,${INK},${INK2});border-radius:16px;padding:22px 24px">
+  <div style="font:700 11px/1.4 ${FONT};color:${SUN};letter-spacing:.14em;text-transform:uppercase">${esc(b.ticket.label)}</div>
+  <div style="margin:10px 0 12px;padding:12px 16px;border:2px dashed rgba(244,183,64,.65);border-radius:12px;text-align:center;font:800 26px/1.2 ${MONO};color:#ffffff;letter-spacing:.12em">${esc(b.ticket.code)}</div>
+  <div style="font:800 18px/1.4 ${FONT};color:#ffffff">${esc(b.ticket.value)}</div>
+  ${b.ticket.note ? `<div style="margin-top:4px;font:400 13px/1.5 ${FONT};color:rgba(255,255,255,.72)">${esc(b.ticket.note)}</div>` : ""}
+</td></tr></table>`
+    : "";
   const details = b.details?.length
-    ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${TINT};border-radius:12px;margin:4px 0 20px"><tr><td style="padding:16px 18px">` +
-      b.details.map(([k, v]) => `<div style="font:600 12px/1.4 ${FONT};color:${MUTED};text-transform:uppercase;letter-spacing:.04em">${esc(k)}</div><div style="font:700 16px/1.5 ${FONT};color:${DARK};margin:0 0 10px;word-break:break-word;overflow-wrap:anywhere">${esc(v)}</div>`).join("") +
-      `</td></tr></table>`
+    ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 22px;border:1px solid ${LINE};border-radius:12px;border-collapse:separate">` +
+      b.details.map(([k, v], i) => `<tr><td style="padding:12px 16px;${i ? `border-top:1px solid ${LINE};` : ""}font:600 13px/1.5 ${FONT};color:${MUTED};width:34%;vertical-align:top">${esc(k)}</td><td style="padding:12px 16px;${i ? `border-top:1px solid ${LINE};` : ""}font:700 14px/1.5 ${FONT};color:${INK};vertical-align:top;word-break:break-word;overflow-wrap:anywhere">${esc(v)}</td></tr>`).join("") +
+      `</table>`
     : "";
   const button = b.button
-    ? `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:6px 0 22px"><tr><td style="border-radius:999px;background:${PURPLE}"><a href="${esc(b.button.url)}" style="display:inline-block;padding:13px 26px;font:700 15px ${FONT};color:#ffffff;text-decoration:none;border-radius:999px">${esc(b.button.label)}</a></td></tr></table>`
+    ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 24px"><tr><td align="center" bgcolor="${PURPLE}" style="border-radius:999px;background:${PURPLE}"><a href="${esc(b.button.url)}" style="display:block;padding:15px 26px;font:700 16px ${FONT};color:#ffffff;text-decoration:none;border-radius:999px;text-align:center">${esc(b.button.label)} &rarr;</a></td></tr></table>`
     : "";
-  return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><title>${esc(b.title)}</title></head>
+  const steps = b.steps?.length
+    ? `<div style="font:700 11px/1.4 ${FONT};color:${MUTED};letter-spacing:.14em;text-transform:uppercase;margin:0 0 10px">What to do</div><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 20px">` +
+      b.steps.map((t, i) => `<tr><td width="34" style="vertical-align:top;padding:0 0 12px"><div style="width:26px;height:26px;border-radius:50%;background:${TINT};font:800 13px/26px ${FONT};color:${INK};text-align:center">${i + 1}</div></td><td style="vertical-align:top;padding:2px 0 12px;font:400 14.5px/1.6 ${FONT};color:${INK}">${linkify(esc(t))}</td></tr>`).join("") +
+      `</table>`
+    : "";
+  return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><meta name="supported-color-schemes" content="light"><title>${esc(b.title)}</title></head>
 <body style="margin:0;padding:0;background:${PAGE}">
 <div style="display:none;max-height:0;overflow:hidden;opacity:0">${esc(b.preheader)}</div>
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${PAGE}"><tr><td align="center" style="padding:28px 12px">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:580px;background:#ffffff;border-radius:18px;overflow:hidden;border:1px solid #E6E0F5">
-<tr><td style="background:${PURPLE};background-image:linear-gradient(135deg,#8A6DDB,#5B3FC4);padding:22px 28px">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="${PAGE}" style="background:${PAGE}"><tr><td align="center" style="padding:28px 12px">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:580px;background:#ffffff;border-radius:20px;overflow:hidden;border:1px solid ${LINE}">
+<tr><td bgcolor="${INK}" style="background:${INK};background-image:linear-gradient(135deg,${INK},${INK2});padding:22px 28px 26px">
   <table role="presentation" cellpadding="0" cellspacing="0"><tr>
-    <td style="vertical-align:middle"><img src="${b.site}/email/logo-white.png" width="40" height="40" alt="" style="display:block;border:0;border-radius:10px"></td>
-    <td style="vertical-align:middle;padding-left:12px"><div style="font:800 19px/1.1 ${FONT};color:#ffffff">The Software Chasers</div><div style="font:600 12px/1.4 ${FONT};color:#E4DCFB;letter-spacing:.06em;text-transform:uppercase">Academy</div></td>
+    <td style="vertical-align:middle"><img src="${b.site}/email/logo-white.png" width="36" height="36" alt="" style="display:block;border:0;border-radius:9px"></td>
+    <td style="vertical-align:middle;padding-left:11px;font:800 16px/1.1 ${FONT};color:#ffffff">The Software Chasers<div style="font:600 11px/1.5 ${FONT};color:rgba(255,255,255,.6);letter-spacing:.12em;text-transform:uppercase">Academy</div></td>
   </tr></table>
+  <div style="height:22px;line-height:22px">&nbsp;</div>
+  ${b.eyebrow ? `<div style="font:700 12px/1.4 ${FONT};color:${SUN};letter-spacing:.14em;text-transform:uppercase;margin:0 0 8px">${esc(b.eyebrow)}</div>` : ""}
+  <h1 style="margin:0;font:800 26px/1.25 ${FONT};color:#ffffff">${esc(b.title)}</h1>
 </td></tr>
-<tr><td style="padding:30px 28px 10px">
-  <h1 style="margin:0 0 18px;font:800 22px/1.3 ${FONT};color:${DARK}">${esc(b.title)}</h1>
-  ${b.greeting ? p(b.greeting) : ""}${b.paras.map(p).join("")}${details}${button}${(b.after ?? []).map(p).join("")}
-  <p style="margin:6px 0 24px;font:600 15px/1.6 ${FONT};color:${DARK}">The Software Chasers team</p>
+${image}
+<tr><td style="padding:28px 28px 8px">
+  ${b.greeting ? p(b.greeting, "font-weight:600") : ""}${b.paras.map((x) => p(x)).join("")}${ticket}${details}${button}${steps}${(b.after ?? []).map((x) => p(x, `color:${MUTED};font-size:14px`)).join("")}
+  <p style="margin:4px 0 24px;font:700 15px/1.6 ${FONT};color:${INK}">Mudathir M. Salahudeen<br><span style="font-weight:400;color:${MUTED};font-size:13.5px">Tutor, The Software Chasers Academy</span></p>
 </td></tr>
-<tr><td style="padding:18px 28px 24px;border-top:1px solid #EEE9F8;background:#FBFAFE">
-  <p style="margin:0 0 6px;font:600 13px/1.5 ${FONT};color:${DARK}">The Software Chasers Academy</p>
-  <p style="margin:0;font:400 12px/1.6 ${FONT};color:${MUTED}">Live online classes in data, AI and software, taught from Kaduna, Nigeria.<br>
-  <a href="${b.site}" style="color:${PURPLE};text-decoration:none;font-weight:600">Website</a> &nbsp;·&nbsp; <a href="${b.site}/#catalog" style="color:${PURPLE};text-decoration:none;font-weight:600">Courses</a> &nbsp;·&nbsp; Questions? Reply to this email.</p>
+<tr><td style="padding:18px 28px 22px;background:${PAGE};border-top:1px solid ${LINE}">
+  <p style="margin:0;font:400 12px/1.7 ${FONT};color:${MUTED}">Live online classes in data, AI and software, taught from Kaduna, Nigeria.<br>
+  <a href="${b.site}" style="color:${INK};text-decoration:none;font-weight:700">Website</a> &nbsp;&middot;&nbsp; <a href="${b.site}/#catalog" style="color:${INK};text-decoration:none;font-weight:700">Courses</a> &nbsp;&middot;&nbsp; Questions? Just reply to this email.</p>
 </td></tr>
 </table>
 </td></tr></table>
@@ -102,9 +138,11 @@ export function brandedHtml(b: Branded): string {
 /** Plain-text twin of the branded email, for mail apps that do not show HTML. */
 export function brandedText(b: Branded): string {
   const parts = [b.title, "", ...(b.greeting ? [b.greeting, ""] : []), ...b.paras.flatMap((x) => [x, ""])];
+  if (b.ticket) parts.push(`${b.ticket.label}: ${b.ticket.code}`, b.ticket.value, ...(b.ticket.note ? [b.ticket.note] : []), "");
   if (b.details?.length) parts.push(...b.details.map(([k, v]) => `${k}: ${v}`), "");
   if (b.button) parts.push(`${b.button.label}: ${b.button.url}`, "");
-  parts.push(...(b.after ?? []).flatMap((x) => [x, ""]), "The Software Chasers team", "", `The Software Chasers Academy · ${b.site}`);
+  if (b.steps?.length) parts.push("What to do:", ...b.steps.map((t, i) => `${i + 1}. ${t}`), "");
+  parts.push(...(b.after ?? []).flatMap((x) => [x, ""]), "Mudathir M. Salahudeen, Tutor", "", `The Software Chasers Academy · ${b.site}`);
   return parts.join("\n");
 }
 
@@ -119,5 +157,5 @@ function linkify(s: string): string {
 /** Simple layout for internal notes to staff. */
 export function textToHtml(text: string): string {
   const paras = text.trim().split(/\n{2,}/).map((x) => `<p style="margin:0 0 14px">${linkify(esc(x)).replace(/\n/g, "<br>")}</p>`).join("");
-  return `<div style="font:15px/1.55 ${FONT};color:${DARK};max-width:560px"><p style="margin:0 0 16px;font-weight:800;color:${PURPLE}">The Software Chasers</p>${paras}</div>`;
+  return `<div style="font:15px/1.55 ${FONT};color:${INK};max-width:560px"><p style="margin:0 0 16px;font-weight:800;color:${INK}">The Software Chasers</p>${paras}</div>`;
 }

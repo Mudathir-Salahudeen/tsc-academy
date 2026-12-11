@@ -2,7 +2,7 @@
 // The academy's own inbox also gets a short note about the new name.
 import { adminClient } from "../_shared/supabase.ts";
 import { json, preflight } from "../_shared/http.ts";
-import { adminAddress, sendBranded, sendMail, siteUrl } from "../_shared/mail.ts";
+import { adminAddress, coursePhoto, sendBranded, sendMail, siteUrl } from "../_shared/mail.ts";
 
 const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 
@@ -36,7 +36,9 @@ Deno.serve(async (req) => {
     const sent = await sendBranded(email, `You are on the waitlist for ${course.name}`, {
       site,
       preheader: `We will email you as soon as ${course.name} opens. There is nothing to pay now.`,
+      eyebrow: course.name,
       title: "You are on the waitlist",
+      image: coursePhoto(course.id),
       greeting: `Hello ${first},`,
       paras: [
         `Thank you for joining the waitlist for ${course.name}.`,

@@ -3,7 +3,7 @@
 // Each email has a button that opens the enroll page with the course chosen and the code filled in.
 import { adminClient, callerFrom } from "../_shared/supabase.ts";
 import { json, preflight } from "../_shared/http.ts";
-import { mailReady, sendBranded, siteUrl } from "../_shared/mail.ts";
+import { coursePhoto, mailReady, sendBranded, siteUrl } from "../_shared/mail.ts";
 
 const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 const naira = (n: number) => "₦" + Math.round(n).toLocaleString("en-NG");
@@ -55,10 +55,6 @@ Deno.serve(async (req) => {
     const free = c.percent_off === 100;
     const courseName = course?.name ?? "any of our courses";
     const link = `${site}/?coupon=${encodeURIComponent(code)}${course ? `&course=${encodeURIComponent(course.id)}` : ""}#enrol`;
-    const value = free
-      ? (course ? `Free. It covers the full fee of ${naira(course.fee_naira)}.` : "Free. It covers the full course fee.")
-      : (course ? `${c.percent_off}% off. You pay ${naira(course.fee_naira - Math.round(course.fee_naira * c.percent_off / 100))} instead of ${naira(course.fee_naira)}.` : `${c.percent_off}% off the course fee.`);
-    const from = (me?.full_name || "Mudathir M. Salahudeen").trim();
 
     const results: { email: string; sent: boolean }[] = [];
     for (const email of emails) {
@@ -69,34 +65,42 @@ Deno.serve(async (req) => {
         confirmed = !!u?.user?.email_confirmed_at;
       }
       const first = (prof?.full_name || "").trim().split(/\s+/)[0];
-      const account = !prof
-        ? `When you press the button, create your student account with this email address (${email}). The coupon is already filled in on the payment step.`
+      const steps = !prof
+        ? ["Press the button above.", `Create your student account with this email address (${email}).`, free ? "Your coupon is already filled in. Press \"Enroll free\" and your class opens." : "Your coupon is already filled in. Pay the rest and your class opens."]
         : confirmed
-          ? `You already have a student account with this email address (${email}). Press the button, log in, and the coupon is already filled in on the payment step. Forgot your password? Use "Forgot password" on the login page.`
-          : `You started an account with this email address (${email}) but did not confirm it. Press the button and log in. If the site asks you to confirm your email, press "Send me a new confirmation link", open the email, then log in again.`;
+          ? ["Press the button above.", `Log in with this email address (${email}). Forgot your password? Use \"Forgot your password?\" on the login page.`, free ? "Your coupon is already filled in. Press \"Enroll free\" and your class opens." : "Your coupon is already filled in. Pay the rest and your class opens."]
+          : ["Press the button above and log in with this email address (" + email + ").", "You never confirmed this email. When the site asks, press \"Send me a new confirmation link\", open that email, then log in again.", free ? "Your coupon is already filled in. Press \"Enroll free\" and your class opens." : "Your coupon is already filled in. Pay the rest and your class opens."];
+      const fee = course ? naira(course.fee_naira) : "";
+      const pay = course ? naira(course.fee_naira - Math.round(course.fee_naira * c.percent_off / 100)) : "";
 
       const sent = await sendBranded(email, free ? `Your free place on ${courseName}` : `${c.percent_off}% off ${courseName} at The Software Chasers`, {
         site,
         preheader: free ? `Use code ${code} by ${day(c.expires_at)} to join for free.` : `Use code ${code} by ${day(c.expires_at)}.`,
-        title: free ? `You have a free place on ${courseName}` : `A coupon for ${courseName}`,
+        eyebrow: free ? "A free place for you" : `${c.percent_off}% off for you`,
+        title: free ? `Join ${courseName}, on us` : `Join ${courseName} for less`,
+        image: coursePhoto(course?.id),
         greeting: `Hello${first ? " " + first : ""},`,
         paras: [
-          `${from} has given you ${free ? "a free place" : `a ${c.percent_off}% discount`} on ${courseName}, our live online class with a tutor beside you.`,
+          free
+            ? `I am giving you a free place on ${courseName}, our live online class where you learn with a tutor beside you.`
+            : `I am giving you ${c.percent_off}% off ${courseName}, our live online class where you learn with a tutor beside you.`,
           ...(message ? [message] : []),
         ],
+        ticket: {
+          label: "Your coupon code",
+          code,
+          value: free ? (course ? `Free. Covers the full ${fee} fee.` : "Free. Covers the full course fee.") : (course ? `${c.percent_off}% off. You pay ${pay} instead of ${fee}.` : `${c.percent_off}% off the course fee.`),
+          note: `Use it by ${day(c.expires_at)}.${c.max_uses ? " Limited places." : ""}`,
+        },
         details: [
-          ["Your coupon code", code],
           ["Course", course?.name ?? "Any open course"],
-          ["Value", value],
-          ...(cohort?.name ? [["Class", `${cohort.name} cohort${course?.schedule ? ", " + course.schedule : ""}`] as [string, string]] : []),
-          ["Use it by", day(c.expires_at)],
+          ...(cohort?.name ? [["Class", `${cohort.name} cohort`] as [string, string]] : []),
+          ...(course?.schedule ? [["When", course.schedule] as [string, string]] : []),
+          ["Where", "Live online"],
         ],
         button: { label: free ? "Claim my free place" : "Enroll with my coupon", url: link },
-        after: [
-          account,
-          c.max_uses ? `This code has limited places, so please use it soon and do not share it.` : `Please use it before it expires.`,
-          `Questions? Reply to this email.`,
-        ],
+        steps,
+        after: [c.max_uses ? "This code is for you, so please do not share it." : "Please use it before it expires.", "Any questions? Just reply to this email."],
       }, Deno.env.get("ADMIN_EMAIL") || undefined);
       results.push({ email, sent });
       await admin.from("coupon_invites").insert({ code, email, sent, sent_by: caller.id });

@@ -3,7 +3,7 @@
 // records the payment as an offline payment, and enrolls the student in the open class.
 import { adminClient, callerFrom } from "../_shared/supabase.ts";
 import { json, preflight } from "../_shared/http.ts";
-import { sendBranded, siteUrl } from "../_shared/mail.ts";
+import { coursePhoto, sendBranded, siteUrl } from "../_shared/mail.ts";
 
 const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 
@@ -98,7 +98,9 @@ Deno.serve(async (req) => {
       ? {
         site,
         preheader: `Your student account is ready. Here are your login details for ${course.name}.`,
+        eyebrow: "Your place is ready",
         title: `Welcome to ${course.name}`,
+        image: coursePhoto(course.id),
         greeting: `Hello ${first},`,
         paras: [`You have a place on ${course.name} (${cohort.name} class). Your student account is ready. Here are your login details:`],
         details: [["Email", email], ["Temporary password", password ?? ""]],
@@ -111,7 +113,9 @@ Deno.serve(async (req) => {
       : {
         site,
         preheader: `${course.name} is now open on your account.`,
+        eyebrow: "New course on your account",
         title: `You now have access to ${course.name}`,
+        image: coursePhoto(course.id),
         greeting: `Hello ${first},`,
         paras: [
           `${course.name} (${cohort.name} class) is now on your account.`,
