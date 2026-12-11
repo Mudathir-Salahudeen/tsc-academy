@@ -722,6 +722,8 @@ a.lrow:hover b{text-decoration:underline}
 .fkind{font-size:12px;font-weight:700;padding:3px 8px;border-radius:999px;background:var(--tint);white-space:nowrap}
 .fkind.k-solution,.fkind.k-staff{background:#FDF0DC;color:#8A5A12}
 .fkind.k-dataset{background:#E3F4EE;color:#17694F}
+.srow{flex-wrap:wrap}.sbtns{display:flex;gap:6px;flex-wrap:wrap}.spanel{margin:-2px 0 10px 44px;padding:14px;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+@media (max-width:760px){.spanel{margin-left:0}.sbtns{width:100%}}
 .upform{margin-top:10px;padding:14px;border:1px dashed var(--line);border-radius:12px}
 .sess summary{display:flex;gap:12px;align-items:center;cursor:pointer}
 .cred{display:grid;gap:8px;padding:12px 14px;background:var(--tint);border-radius:12px;margin:10px 0}
@@ -2243,11 +2245,12 @@ function rStaffCourses(){
   var cs=rNeed("courses",rLoadCourseRows),en=rNeed("enrolls",rLoadEnrolls);if(!cs||!en)return rLoadingBox("Courses")+rErr("courses")+rErr("enrolls");
   var mine=LV.isSuper?cs:cs.filter(function(c){return LV.myCourses.indexOf(c.id)>=0;});
   var n=function(id){return en.filter(function(x){return x.course_id===id&&x.status==="active";}).length;};
-  return '<div class="head"><h1>Courses</h1><span class="note">'+(LV.isSuper?"Change a fee or hide a course from the website. A new fee applies to new payments only.":"The courses you look after.")+'</span></div><div class="rows">'+
+  return '<div class="head"><h1>Courses</h1><span class="note">'+(LV.isSuper?"Change a fee, the class days and time, or hide a course from the website. A new fee applies to new payments only.":"The courses you look after.")+'</span></div><div class="rows">'+
     mine.map(function(c){
       if(!LV.isSuper)return '<div class="row"><div class="grow"><b>'+esc(c.name)+'</b><div class="sub">'+c.months+' months · '+naira(c.fee_naira)+'</div></div><span class="pill">'+n(c.id)+' students</span></div>';
       return '<form class="card f rcourse" data-form="r-course" data-id="'+esc(c.id)+'" novalidate><div class="wide"><b>'+esc(c.name)+'</b><div class="sub">'+n(c.id)+' students enrolled'+(c.is_active?'':' · hidden from the website')+'</div></div>'+
         '<label class="fld">Fee (₦)<input type="number" name="fee" min="100" step="500" value="'+c.fee_naira+'"></label><label class="fld">Months<input type="number" name="months" min="1" max="24" value="'+c.months+'"></label>'+
+        '<label class="fld">Length shown on the website<input type="text" name="len" value="'+esc(c.length_label||"")+'" placeholder="'+c.months+' months"></label><label class="fld">Class days and time<input type="text" name="sched" value="'+esc(c.schedule||"")+'" placeholder="Mondays to Wednesdays, 2pm to 4pm"></label>'+
         '<span class="cbox"><label><input type="checkbox" name="active"'+(c.is_active?" checked":"")+'> Show on the website</label></span><button class="btn small">Save</button></form>';}).join("")+'</div>'+
     (mine.length?'':'<p class="note">No courses are assigned to you yet. Ask the super admin.</p>');}
 function rAdmins(){
@@ -2320,7 +2323,7 @@ async function rSubmit(k,f,v){
   if(k==="r-course"){
     var fee=Math.round(Number(v("fee"))),months=Math.round(Number(v("months")));
     if(!(fee>=100)||!(months>=1&&months<=24)){toast("Check the fee and the number of months");return;}
-    r=await sb.from("courses").update({fee_naira:fee,months:months,is_active:!!f.elements.active.checked}).eq("id",f.dataset.id).select("id");
+    r=await sb.from("courses").update({fee_naira:fee,months:months,is_active:!!f.elements.active.checked,length_label:v("len")||null,schedule:v("sched")||null}).eq("id",f.dataset.id).select("id");
     if(r.error||!r.data||!r.data.length){toast(r.error?r.error.message:"Only the super admin can change courses");return;}
     rStale("courses");try{await rLoadPublic();}catch(x){}render();toast("Course saved");return;}
   if(k==="r-staff"){
@@ -2370,6 +2373,9 @@ function rInit(){
     else if(a==="r-login-then-enrol"){ui.afterLogin="enrol";handled=false;}
     else if(a==="r-dl")rDownload(id,b);
     else if(a==="r-up-open"){ui.up={lid:id==="course"?null:id};render();}
+    else if(a==="r-ls-open")rLessonToggle(id,"is_open");
+    else if(a==="r-ls-ans")rLessonToggle(id,"answers_open");
+    else if(a==="r-ls-more"){ui.sess=ui.sess===id?null:id;ui.up=null;render();}
     else if(a==="r-up-cancel"){ui.up=null;render();}
     else if(a==="r-file-del")rFileDelete(id);
     else if(a==="r-wait-csv")rCsvDownload([["Name","Email","Phone","Course","Joined","Note"]].concat(rWaitRows().map(function(x){return [x.full_name,x.email,x.phone,cname(x.course_id),(x.created_at||"").slice(0,10),x.note];})),"tsc-waitlist.csv");
@@ -2381,10 +2387,10 @@ function rInit(){
   },true);
   document.addEventListener("submit",function(ev){
     var f=ev.target,k=f.dataset&&f.dataset.form;
-    if(["r-login","r-forgot","r-reset","r-signup","en-details","r-en-continue","r-profile","r-password","r-course","r-staff","waitlist","r-upload","r-add-student"].indexOf(k)<0)return;
+    if(["r-login","r-forgot","r-reset","r-signup","en-details","r-en-continue","r-profile","r-password","r-course","r-staff","waitlist","r-upload","r-add-student","r-time-all","r-ls-edit"].indexOf(k)<0)return;
     ev.preventDefault();ev.stopPropagation();
     var v=function(n){return f.elements[n]?String(f.elements[n].value).trim():"";};
-    var other={waitlist:rWaitJoin,"r-upload":rUpload,"r-add-student":function(f){return rAddStudent(f,v);}}[k];
+    var other={waitlist:rWaitJoin,"r-upload":rUpload,"r-time-all":rTimeAll,"r-ls-edit":rLessonEdit,"r-add-student":function(f){return rAddStudent(f,v);}}[k];
     if(other){Promise.resolve(other(f)).catch(function(err){if(ui.wl)ui.wl.busy=false;if(ui.up)ui.up.busy=false;toast((err&&err.message)||"Something went wrong. Please try again.");render();});return;}
     rSubmit(k,f,v).catch(function(err){ui.busy=false;if(ui.en)ui.en.busy=false;toast((err&&err.message)||"Something went wrong. Please try again.");render();});
   },true);
@@ -2404,14 +2410,16 @@ function rOffline(){return '<div class="card" style="max-width:620px;margin:40px
 /* ================= Live mode: course sessions, files, waitlist and staff-added students ================= */
 var FILES_BUCKET="course-files";
 var KIND_LABEL={slides:"Slides",guide:"Guide",dataset:"Data",notebook:"Notebook",solution:"Solution",handout:"Handout",staff:"Staff only",file:"File"};
-var AUD_LABEL={student:"Students, from the class day",after:"Students, from the day after class",staff:"Staff only"};
+var AUD_LABEL={student:"Students, once the session is open",after:"Students, once answers are released",staff:"Staff only"};
 
 /* Today's date in Lagos as YYYY-MM-DD, the same clock the database uses to open sessions. */
 function lagosToday(){try{return new Date().toLocaleDateString("en-CA",{timeZone:"Africa/Lagos"});}catch(e){return new Date().toISOString().slice(0,10);}}
 function dayAfter(iso){var t=new Date(iso+"T12:00:00Z");t.setUTCDate(t.getUTCDate()+1);return t.toISOString().slice(0,10);}
 function longDate(iso){if(!iso)return "";var t=new Date(iso+"T12:00:00Z");return t.toLocaleDateString("en-GB",{weekday:"short",day:"numeric",month:"short",year:"numeric",timeZone:"UTC"});}
 function shortDate(iso){if(!iso)return "";var t=new Date(iso+"T12:00:00Z");return t.toLocaleDateString("en-GB",{weekday:"short",day:"numeric",month:"short",timeZone:"UTC"});}
-function lState(l){var t=lagosToday();return l.class_date>t?"locked":l.class_date===t?"today":"done";}
+/* A session is closed until the tutor opens it; answers show once the tutor releases them. */
+function lState(l){return !l.is_open?"locked":l.answers_open?"answers":"open";}
+function isToday(l){return l.class_date===lagosToday();}
 function fmtSize(b){if(!b&&b!==0)return "";return b>=1048576?(b/1048576).toFixed(1)+" MB":Math.max(1,Math.round(b/1024))+" KB";}
 function safeName(n){return String(n).replace(/[^A-Za-z0-9._-]+/g,"_").replace(/^_+|_+$/g,"")||"file";}
 function pad2(n){return (n<10?"0":"")+n;}
@@ -2422,7 +2430,7 @@ function rMyClass(cid){var e=LV.enrollments.filter(function(x){return x.course_i
   if(e)return {course:cid,cohort:e.cohort_id,student:true};
   if(S.role==="teacher"&&LV.cohort)return {course:cid,cohort:LV.cohort.id,student:false};
   return null;}
-async function rLoadLessons(cid,coh){return q(await sb.from("lessons").select("id,num,week,module,title,class_date,class_time").eq("course_id",cid).eq("cohort_id",coh).order("num",{ascending:true}));}
+async function rLoadLessons(cid,coh){return q(await sb.from("lessons").select("id,num,week,module,title,class_date,class_time,is_open,answers_open").eq("course_id",cid).eq("cohort_id",coh).order("num",{ascending:true}));}
 async function rLoadLesson(id){
   var c=q(await sb.from("lesson_content").select("body").eq("lesson_id",id).maybeSingle());
   var a=q(await sb.from("lesson_answers").select("body").eq("lesson_id",id).maybeSingle());
@@ -2444,7 +2452,8 @@ async function rDownload(path,btn){
 /* ---------- student: the course and its sessions ---------- */
 function rNextLesson(ls){var t=lagosToday();return ls.filter(function(l){return l.num>0&&l.class_date>=t;})[0]||null;}
 function rNextBox(c,ls){var nx=rNextLesson(ls);if(!nx)return '<p class="note">All sessions have taken place.</p>';
-  return '<a class="row nextcls" href="#learn-'+c.id+'-'+nx.num+'"><span class="dtile"><b>'+new Date(nx.class_date+"T12:00:00Z").getUTCDate()+'</b><span>'+shortDate(nx.class_date).split(" ").slice(-1)[0]+'</span></span><span class="grow"><span class="sub">'+(lState(nx)==="today"?"Today":shortDate(nx.class_date))+(nx.class_time?", "+esc(nx.class_time):"")+'</span><b>Session '+nx.num+': '+esc(nx.title)+'</b></span><span class="cgo" aria-hidden="true">&rarr;</span></a>';}
+  var inner='<span class="dtile"><b>'+new Date(nx.class_date+"T12:00:00Z").getUTCDate()+'</b><span>'+shortDate(nx.class_date).split(" ").slice(-1)[0]+'</span></span><span class="grow"><span class="sub">'+(isToday(nx)?"Today":shortDate(nx.class_date))+(nx.class_time?", "+esc(nx.class_time):"")+'</span><b>Session '+nx.num+': '+esc(nx.title)+'</b>'+(nx.is_open?'':'<span class="sub">Opens when your tutor starts the class</span>')+'</span>';
+  return nx.is_open?'<a class="row nextcls" href="#learn-'+c.id+'-'+nx.num+'">'+inner+'<span class="cgo" aria-hidden="true">&rarr;</span></a>':'<div class="row nextcls">'+inner+'</div>';}
 function rLearnCourse(cid){
   var c=course(cid)||{id:cid,name:cname(cid),color:"#7A5CD1"},cls=rMyClass(cid);
   if(!cls)return '<div class="card"><h1>'+esc(c.name)+'</h1><p>You are not enrolled in this course.</p><a class="btn" href="#courses">Back to my courses</a></div>';
@@ -2452,12 +2461,12 @@ function rLearnCourse(cid){
   if(!ls)return rLoadingBox(esc(c.name))+rErr(key);
   var h='<div class="head"><div><a class="flink" href="#'+(cls.student?"courses":"teach-content")+'">&larr; '+(cls.student?"My courses":"Content")+'</a><h1>'+esc(c.name)+'</h1><p class="note">'+esc(cohortName(cls.cohort))+' class'+(c.sched?' · '+esc(c.sched):'')+(cls.student?'':' · staff preview')+'</p></div></div>';
   if(!ls.length)return h+'<div class="card"><p>The sessions for this class have not been added yet. Check back soon.</p></div>';
-  var real=ls.filter(function(l){return l.num>0;}),done=real.filter(function(l){return lState(l)==="done";}).length;
-  h+='<div class="grid2"><section class="card"><h2>Next class</h2>'+rNextBox(c,ls)+'</section><section class="card"><h2>Progress</h2><p><b>'+done+' of '+real.length+'</b> sessions done</p><div class="meter"><i style="width:'+(real.length?Math.round(done*100/real.length):0)+'%"></i></div><p class="note" style="margin-top:8px">Each session opens on its class day. Answers open the day after.</p></section></div>';
+  var real=ls.filter(function(l){return l.num>0;}),done=real.filter(function(l){return l.is_open;}).length;
+  h+='<div class="grid2"><section class="card"><h2>Next class</h2>'+rNextBox(c,ls)+'</section><section class="card"><h2>Progress</h2><p><b>'+done+' of '+real.length+'</b> sessions open</p><div class="meter"><i style="width:'+(real.length?Math.round(done*100/real.length):0)+'%"></i></div><p class="note" style="margin-top:8px">Your tutor opens each session for class. Answers appear when your tutor releases them.</p></section></div>';
   var groups=[];ls.forEach(function(l){var g=groups[groups.length-1];if(!g||g.module!==l.module)groups.push(g={module:l.module,items:[]});g.items.push(l);});
   h+=groups.map(function(g){return '<section class="card"><h2>'+esc(g.module||"Sessions")+'</h2><div class="rows">'+g.items.map(function(l){var st=lState(l),open=st!=="locked"||!cls.student;
-    var pill=l.num===0?'<span class="pill good">Open</span>':st==="today"?'<span class="pill warn">Today</span>':st==="done"?'<span class="pill good">Open</span>':'<span class="pill">Opens '+shortDate(l.class_date)+'</span>';
-    var inner='<span class="snum">'+(l.num===0?"&#9733;":l.num)+'</span><span class="grow"><b>'+esc(l.title)+'</b><span class="sub">'+(l.num===0?"Read before your first class":shortDate(l.class_date)+(l.class_time?", "+esc(l.class_time):""))+'</span></span>'+pill;
+    var pill=st==="locked"?'<span class="pill">Not open yet</span>':isToday(l)&&l.num>0?'<span class="pill warn">Today</span>':st==="answers"&&l.num>0?'<span class="pill good">Answers out</span>':'<span class="pill good">Open</span>';
+    var inner='<span class="snum">'+(l.num===0?"&#9733;":l.num)+'</span><span class="grow"><b>'+esc(l.title)+'</b><span class="sub">'+(l.num===0?"Read before your first class":(st==="locked"?"Planned for ":"")+shortDate(l.class_date)+(l.class_time?", "+esc(l.class_time):""))+'</span></span>'+pill;
     return open?'<a class="row lrow" href="#learn-'+cid+'-'+l.num+'">'+inner+'</a>':'<div class="row lrow locked" aria-disabled="true">'+inner+'</div>';}).join("")+'</div></section>';}).join("");
   return h;}
 
@@ -2476,12 +2485,12 @@ function rLearnLesson(cid,num){
   var nav='<div class="lnav">'+(prev?'<a class="btn line small" href="#learn-'+cid+'-'+prev.num+'">&larr; '+(prev.num?"Session "+prev.num:"Before you start")+'</a>':'<span></span>')+
     (next?'<a class="btn line small" href="#learn-'+cid+'-'+next.num+'">Session '+next.num+' &rarr;</a>':'')+'</div>';
   var head='<div class="head"><div><a class="flink" href="#learn-'+cid+'">&larr; All sessions</a><span class="eyebrow" style="display:block;margin-top:8px">'+esc(l.module)+(l.num?' · Week '+l.week+' · Session '+l.num:'')+'</span><h1>'+esc(l.title)+'</h1>'+
-    (l.num?'<p class="note">'+longDate(l.class_date)+(l.class_time?", "+esc(l.class_time):"")+(st==="today"?' · <b>Today</b>':'')+'</p>':'')+'</div></div>';
-  if(st==="locked"&&cls.student)return head+'<div class="card"><p>This session opens on <b>'+longDate(l.class_date)+'</b>, the day of the class.</p></div>'+nav;
+    (l.num?'<p class="note">'+longDate(l.class_date)+(l.class_time?", "+esc(l.class_time):"")+(isToday(l)?' · <b>Today</b>':'')+'</p>':'')+'</div></div>';
+  if(st==="locked"&&cls.student)return head+'<div class="card"><p>This session is not open yet. Your tutor opens it for class, planned for <b>'+longDate(l.class_date)+(l.class_time?", "+esc(l.class_time):"")+'</b>.</p></div>'+nav;
   var dkey="lesson:"+l.id,dt=rNeed(dkey,function(){return rLoadLesson(l.id);});
   if(!dt)return head+'<p class="note" role="status">Loading…</p>'+rErr(dkey);
   var b=dt.content||{},h=head;
-  if(!cls.student&&st==="locked")h+='<p class="note demo">Staff preview. Students see this session from '+longDate(l.class_date)+'.</p>';
+  if(!cls.student)h+='<p class="note demo">Staff preview. '+(st==="locked"?'Students cannot see this session yet. Open it on the Content page.':st==="open"?'Students can see this session. Answers are still hidden.':'Students can see this session and its answers.')+'</p>';
   if(l.num===0){
     h+=rSec("Welcome",b.intro?'<p>'+esc(b.intro)+'</p>':"")+rSec("Course files",rFileRows(dt.files))+
       rSec("By the end of the course you will be able to",rList(b.outcomes,true))+
@@ -2489,19 +2498,19 @@ function rLearnLesson(cid,num){
       rSec("How you earn your certificate",b.grading?'<div class="tablewrap"><table><thead><tr><th>Part</th><th>Weight</th></tr></thead><tbody>'+b.grading.map(function(g){return '<tr><td>'+esc(g.part)+'</td><td class="num">'+g.weight+'%</td></tr>';}).join("")+'</tbody></table></div><p class="note" style="margin-top:8px">'+esc(b.certificate||"")+'</p>':"")+
       rSec("Cheat sheets",b.cheats&&b.cheats.length?["Excel","DAX","pandas"].map(function(t){var rows=b.cheats.filter(function(x){return x.tool===t;});return rows.length?'<h3 style="margin:10px 0 6px">'+t+'</h3><div class="tablewrap"><table><thead><tr><th>Task</th><th>Formula or code</th><th>Notes</th></tr></thead><tbody>'+rows.map(function(x){return '<tr><td>'+esc(x.task)+'</td><td><code>'+esc(x.code)+'</code></td><td>'+esc(x.notes)+'</td></tr>';}).join("")+'</tbody></table></div>':"";}).join(""):"");
     return h+nav;}
-  var ans=dt.answers,after=dayAfter(l.class_date);
+  var ans=dt.answers;
   h+=rSec("The story",(b.scenario?'<p class="lstory">'+esc(b.scenario).replace(/\n/g,"<br>")+'</p>':"")+(b.key_question?'<p class="lkq"><span class="note">Key question</span><b>'+esc(b.key_question)+'</b></p>':"")+(b.deliverable?'<p style="margin-top:12px"><span class="note">What you will make: </span><b>'+esc(b.deliverable)+'</b></p>':""))+
     rSec("Files for this session",rFileRows(dt.files)+(b.files_from?'<p class="note" style="margin-top:8px">Use the files from <a href="#learn-'+cid+'-'+b.files_from+'">session '+b.files_from+'</a>.</p>':"")+(b.data_files&&b.data_files.length?'<p class="note" style="margin-top:8px">Data: '+b.data_files.map(esc).join("; ")+'</p>':""))+
     rSec("Goals for today",rList(b.objectives))+
     rSec("Class plan",rList(b.plan))+rSec("What we cover",rList(b.topics))+
     rSec("Lab: step by step",rList(b.lab,true))+rSec("Practice exercises",rList(b.exercises))+rSec("Common mistakes",rList(b.mistakes))+
     (b.rubric?rSec(esc(b.rubric.name)+": how it is marked",'<div class="tablewrap"><table><thead><tr><th>Criterion</th><th>Marks</th><th>Full marks look like</th><th>Partial credit</th><th>Needs work</th></tr></thead><tbody>'+b.rubric.rows.map(function(r){return '<tr><td><b>'+esc(r.criterion)+'</b></td><td class="num">'+esc(r.marks)+'</td><td>'+esc(r.full||"")+'</td><td>'+esc(r.partial||"")+'</td><td>'+esc(r.weak||"")+'</td></tr>';}).join("")+'</tbody></table></div>'):"")+
-    rSec("Quick quiz",b.quiz&&b.quiz.length?rList(b.quiz,true)+(ans?"":'<p class="note">Answers open on '+longDate(after)+'.</p>'):"")+
+    rSec("Quick quiz",b.quiz&&b.quiz.length?rList(b.quiz,true)+(ans?"":'<p class="note">The answers appear here once your tutor releases them.</p>'):"")+
     rSec("Take-home task",b.take_home?'<p>'+esc(b.take_home)+'</p>':"");
   if(ans&&((ans.quiz&&ans.quiz.length)||(ans.checks&&ans.checks.length)))
     h+=rSec("Answers",(ans.quiz&&ans.quiz.length?'<h3 style="margin-bottom:6px">Quiz</h3><div class="rows">'+ans.quiz.map(function(x){return '<div class="row"><span class="grow"><b>'+esc(x.q)+'</b><span class="sub">'+esc(x.a)+'</span></span></div>';}).join("")+'</div>':"")+
       (ans.checks&&ans.checks.length?'<h3 style="margin:12px 0 6px">Check your numbers</h3><div class="tablewrap"><table><thead><tr><th>Question</th><th>Answer</th><th>How</th></tr></thead><tbody>'+ans.checks.map(function(x){return '<tr><td>'+esc(x.q)+'</td><td><b>'+esc(x.a)+'</b></td><td>'+esc(x.how)+'</td></tr>';}).join("")+'</tbody></table></div>':""),"answers");
-  else if(cls.student)h+='<section class="card"><h2>Answers</h2><p class="note">The answers and solution files open on '+longDate(after)+', the day after the class.</p></section>';
+  else if(cls.student)h+='<section class="card"><h2>Answers</h2><p class="note">The answers and solution files appear here once your tutor releases them.</p></section>';
   return h+nav;}
 function rLearn(){var p=(ui.lp||"").split("-"),cid=p[0],num=p.length>1?parseInt(p[1],10):null;
   return num==null||isNaN(num)?rLearnCourse(cid):rLearnLesson(cid,num);}
@@ -2533,9 +2542,19 @@ function rContent(){
     '<button type="button" class="btn small ghost" data-act="r-up-open" data-id="'+esc(lid||"course")+'">Add a file</button>';};
   h+='<section class="card"><h2>Course files</h2><p class="note">Files for the whole course, not one session.</p><div class="rows">'+fileList(byL.course)+'</div>'+upForm(null,null)+'</section>';
   if(!ls.length)return h+'<div class="card"><p>No sessions yet. Import the course pack above.</p></div>';
-  h+='<section class="card"><h2>Sessions</h2><div class="rows">'+ls.map(function(l){var list=byL[l.id]||[],st=lState(l);
-    return '<details class="mod sess"'+(up.lid===l.id?" open":"")+'><summary><span class="snum">'+(l.num===0?"&#9733;":l.num)+'</span><span class="grow"><b>'+esc(l.title)+'</b><span class="sub">'+(l.num?shortDate(l.class_date)+" · ":"")+list.length+' file'+(list.length===1?"":"s")+'</span></span>'+(st==="today"?'<span class="pill warn">Today</span>':st==="done"?'<span class="pill good">Open to students</span>':'<span class="pill">Opens '+shortDate(l.class_date)+'</span>')+'</summary>'+
-      '<div class="rows" style="margin-top:8px">'+fileList(list)+'</div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">'+upForm(l.id,l.num)+'<a class="btn small line" href="#learn-'+esc(cid)+'-'+l.num+'">Preview</a></div></details>';}).join("")+'</div></section>';
+  var t0=(ls.filter(function(l){return l.num>0&&l.class_time;})[0]||{}).class_time||"";
+  h+='<section class="card"><h2>Class time</h2><p class="note">Changes the time on every session of this class. You can still change one session below.</p>'+
+    '<form class="f" data-form="r-time-all" novalidate style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end"><label class="fld" style="min-width:240px;flex:1">Time<input type="text" name="time" value="'+esc(t0)+'" placeholder="2:00 pm to 4:00 pm"></label><button class="btn">Apply to all sessions</button></form></section>';
+  var openN=ls.filter(function(l){return l.num>0&&l.is_open;}).length;
+  h+='<section class="card"><div class="head" style="margin:0 0 8px"><div><h2>Sessions</h2><p class="note">Students see a session only after you open it. Release the answers when you are ready. '+openN+' of '+ls.filter(function(l){return l.num>0;}).length+' sessions are open.</p></div></div><div class="rows">'+ls.map(function(l){var list=byL[l.id]||[],st=lState(l),more=ui.sess===l.id;
+    var pill=st==="locked"?'<span class="pill">Closed</span>':st==="open"?'<span class="pill good">Open</span>':'<span class="pill good">Open, answers out</span>';
+    var row='<div class="row srow"><span class="snum">'+(l.num===0?"&#9733;":l.num)+'</span><span class="grow"><b>'+esc(l.title)+'</b><span class="sub">'+(l.num?shortDate(l.class_date)+(l.class_time?", "+esc(l.class_time):"")+" · ":"")+list.length+' file'+(list.length===1?"":"s")+'</span></span>'+pill+
+      '<span class="sbtns"><button type="button" class="btn small'+(l.is_open?' line':'')+'" data-act="r-ls-open" data-id="'+esc(l.id)+'">'+(l.is_open?"Close":"Open to students")+'</button>'+
+      (l.num>0?'<button type="button" class="btn small line" data-act="r-ls-ans" data-id="'+esc(l.id)+'"'+(l.is_open?'':' disabled title="Open the session first"')+'>'+(l.answers_open?"Hide answers":"Release answers")+'</button>':'')+
+      '<button type="button" class="btn small ghost" data-act="r-ls-more" data-id="'+esc(l.id)+'" aria-expanded="'+more+'">'+(more?"Done":"Manage")+'</button></span></div>';
+    if(!more)return row;
+    return row+'<div class="spanel">'+(l.num>0?'<form class="f" data-form="r-ls-edit" data-id="'+esc(l.id)+'" novalidate style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end"><label class="fld">Class date<input type="date" name="date" value="'+esc(l.class_date)+'"></label><label class="fld" style="min-width:200px;flex:1">Time<input type="text" name="time" value="'+esc(l.class_time||"")+'"></label><button class="btn small">Save date and time</button></form>':'')+
+      '<div class="rows" style="margin-top:8px">'+fileList(list)+'</div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">'+upForm(l.id,l.num)+'<a class="btn small line" href="#learn-'+esc(cid)+'-'+l.num+'">Preview as a student</a></div></div>';}).join("")+'</div></section>';
   return h;}
 
 /* Read the course pack zip in the browser and load it into the database and file storage. */
@@ -2555,9 +2574,13 @@ async function rImport(file){
     if(!m.course_id||!m.cohort_id||!Array.isArray(m.lessons))throw new Error("The course pack is missing its course or sessions.");
     if(!rManaged().some(function(c){return c.id===m.course_id;}))throw new Error("You do not manage the course in this pack.");
     im.total=m.lessons.length+m.files.length+2;im.msg="Saving "+m.lessons.length+" sessions…";render();
-    var rows=m.lessons.map(function(l){return {course_id:m.course_id,cohort_id:m.cohort_id,num:l.num,week:l.week,module:l.module||"",title:l.title,class_date:l.class_date,class_time:l.class_time||null};});
-    var saved=q(await sb.from("lessons").upsert(rows,{onConflict:"course_id,cohort_id,num"}).select("id,num"));
-    var idOf={};saved.forEach(function(x){idOf[x.num]=x.id;});
+    // Sessions already here keep their dates, times and open/closed state; only their titles are refreshed.
+    var have=q(await sb.from("lessons").select("id,num").eq("course_id",m.course_id).eq("cohort_id",m.cohort_id))||[];
+    var idOf={};have.forEach(function(x){idOf[x.num]=x.id;});
+    var fresh=m.lessons.filter(function(l){return !idOf[l.num];}).map(function(l){return {course_id:m.course_id,cohort_id:m.cohort_id,num:l.num,week:l.week,module:l.module||"",title:l.title,class_date:l.class_date,class_time:l.class_time||null,is_open:l.num===0};});
+    if(fresh.length)q(await sb.from("lessons").insert(fresh).select("id,num")).forEach(function(x){idOf[x.num]=x.id;});
+    for(var j=0;j<m.lessons.length;j++){var ol=m.lessons[j];if(fresh.some(function(x){return x.num===ol.num;}))continue;
+      q(await sb.from("lessons").update({week:ol.week,module:ol.module||"",title:ol.title}).eq("id",idOf[ol.num]).select("id"));}
     q(await sb.from("lesson_content").upsert(m.lessons.map(function(l){return {lesson_id:idOf[l.num],body:l.body||{}};}),{onConflict:"lesson_id"}));
     q(await sb.from("lesson_answers").upsert(m.lessons.map(function(l){return {lesson_id:idOf[l.num],body:l.answers||{}};}),{onConflict:"lesson_id"}));
     im.done=m.lessons.length;render();
@@ -2565,7 +2588,7 @@ async function rImport(file){
     for(var i=0;i<m.files.length;i++){var f=m.files[i],bytes=z[f.zip];
       im.msg="Uploading file "+(i+1)+" of "+m.files.length+": "+f.path.split("/").pop();render();
       if(!bytes){failed.push(f.path);continue;}
-      var u=await sb.storage.from(FILES_BUCKET).upload(f.path,new Blob([bytes],{type:mimeOf(f.path)}),{upsert:true,contentType:mimeOf(f.path)});
+      var u=null;for(var tries=0;tries<3;tries++){u=await sb.storage.from(FILES_BUCKET).upload(f.path,new Blob([bytes],{type:mimeOf(f.path)}),{upsert:true,contentType:mimeOf(f.path)});if(!u.error)break;await new Promise(function(res){setTimeout(res,1200);});}
       if(u.error){failed.push(f.path+" ("+u.error.message+")");continue;}
       var r=await sb.from("lesson_files").upsert({course_id:m.course_id,cohort_id:m.cohort_id,lesson_id:f.lesson==null?null:idOf[f.lesson]||null,kind:f.kind,title:f.title,path:f.path,size_bytes:f.size||bytes.length,audience:f.audience,sort:f.sort||i},{onConflict:"path"});
       if(r.error)failed.push(f.path+" ("+r.error.message+")");
@@ -2641,6 +2664,27 @@ async function rAddStudent(f,v){
     ui.add={result:r};rStale("enrolls");rStale("pays");}
   catch(e){a.busy=false;a.err=e.message;}
   render();}
+
+/* ---------- staff: open, close, release answers, change dates and times ---------- */
+function rLessonById(id){var key="lessons:"+ui.ccid+":"+(LV.cohort&&LV.cohort.id),c=RC[key];return (c&&c.data||[]).filter(function(x){return x.id===id;})[0];}
+async function rLessonSave(id,patch,msg){
+  var r=await sb.from("lessons").update(patch).eq("id",id).select("id");
+  if(r.error||!r.data||!r.data.length){toast(r.error?r.error.message:"Only staff of this course can change sessions");return;}
+  rStale();render();toast(msg);}
+function rLessonToggle(id,field){var l=rLessonById(id);if(!l)return;
+  if(field==="is_open"){
+    if(l.is_open&&!window.confirm("Close "+(l.num?"session "+l.num:l.title)+"? Students will no longer see it."))return;
+    rLessonSave(id,l.is_open?{is_open:false,answers_open:false}:{is_open:true},l.is_open?"Session closed":"Session open to students");}
+  else rLessonSave(id,{answers_open:!l.answers_open},l.answers_open?"Answers hidden":"Answers released");}
+async function rTimeAll(f){
+  var t=String(f.elements.time.value||"").trim();if(t.length<3){toast("Enter a time, for example 2:00 pm to 4:00 pm");return;}
+  var r=await sb.from("lessons").update({class_time:t}).eq("course_id",ui.ccid).eq("cohort_id",LV.cohort.id).gt("num",0).select("id");
+  if(r.error){toast(r.error.message);return;}
+  rStale();render();toast("Time changed on "+(r.data||[]).length+" sessions");}
+async function rLessonEdit(f){
+  var d=f.elements.date.value,t=String(f.elements.time.value||"").trim();
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(d)){toast("Choose a date");return;}
+  rLessonSave(f.dataset.id,{class_date:d,class_time:t||null},"Date and time saved");}
 
 if(REAL){S=seed();S.teacher={name:"Mudathir M. Salahudeen"};rInit();}
 else if(WANT_LIVE){S=seed();S.teacher={name:"Mudathir M. Salahudeen"};persist=function(){};["login","staff-login","enrol"].forEach(function(k){VIEWS[k]=rOffline;});render();}

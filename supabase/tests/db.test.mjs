@@ -215,7 +215,7 @@ await test("anyone can join a waitlist once, and only staff can read it", async 
 });
 
 const today = "private.lagos_today()";
-await test("sessions open on their class day and answers the day after", async () => {
+await test("sessions open only when the tutor opens them, answers only when released", async () => {
   await as("service_role", null, "insert into public.enrollments (user_id, course_id, cohort_id) values ($1, 'da', '2026-12')", [U.alice]);
   await db.exec(`
     insert into public.lessons (course_id, cohort_id, num, title, class_date) values
@@ -231,7 +231,9 @@ await test("sessions open on their class day and answers the day after", async (
       ('da','2026-12',(select id from public.lessons where num=3),'S3 data','da/2026-12/s03/data.xlsx','student'),
       ('da','2026-12',null,'Handout','da/2026-12/course/handout.pdf','student'),
       ('da','2026-12',null,'Teaching guide','da/2026-12/staff/guide.docx','staff');
-    insert into storage.objects (bucket_id, name) select 'course-files', path from public.lesson_files;`);
+    insert into storage.objects (bucket_id, name) select 'course-files', path from public.lesson_files;
+    update public.lessons set is_open = true where num in (1, 2);
+    update public.lessons set answers_open = true where num in (1, 3);`);
   const outline = await as("authenticated", U.alice, "select num from public.lessons order by num");
   assert.deepEqual(outline.rows.map((x) => x.num), [1, 2, 3]);
   const content = await as("authenticated", U.alice, "select l.num from public.lesson_content c join public.lessons l on l.id = c.lesson_id order by 1");
@@ -242,6 +244,15 @@ await test("sessions open on their class day and answers the day after", async (
   assert.deepEqual(files.rows.map((x) => x.title), ["Handout", "S1 answers", "S1 data"]);
   const objs = await as("authenticated", U.alice, "select name from storage.objects order by name");
   assert.deepEqual(objs.rows.map((x) => x.name), ["da/2026-12/course/handout.pdf", "da/2026-12/s01/data.xlsx", "da/2026-12/s01/solution.ipynb"]);
+});
+
+await test("dates no longer matter: a future session the tutor opens is visible, a past one closed is not", async () => {
+  await db.exec("update public.lessons set is_open = true where num = 3; update public.lessons set is_open = false where num = 1;");
+  const c = await as("authenticated", U.alice, "select l.num from public.lesson_content c join public.lessons l on l.id = c.lesson_id order by 1");
+  assert.deepEqual(c.rows.map((x) => x.num), [2, 3]);
+  const a = await as("authenticated", U.alice, "select l.num from public.lesson_answers a join public.lessons l on l.id = a.lesson_id order by 1");
+  assert.deepEqual(a.rows.map((x) => x.num), [3]);
+  await db.exec("update public.lessons set is_open = true where num = 1; update public.lessons set is_open = false where num = 3;");
 });
 
 await test("someone not on the course sees no sessions or files", async () => {

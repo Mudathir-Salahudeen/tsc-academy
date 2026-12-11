@@ -53,7 +53,7 @@
   function enrolled(cid, coh) { var p = me(); return !!p && DB.enrollments.some(function (e) { return e.user_id === p.id && e.course_id === cid && e.cohort_id === coh && e.status === "active"; }); }
   function lessonState(id) { var l = DB.lessons.filter(function (x) { return x.id === id; })[0]; if (!l) return "none";
     if (isAdminOf(l.course_id)) return "staff"; if (!enrolled(l.course_id, l.cohort_id)) return "none";
-    return l.class_date < today() ? "after" : l.class_date === today() ? "open" : "locked"; }
+    return l.is_open && l.answers_open ? "after" : l.is_open ? "open" : "locked"; }
   function canReadFile(f) { if (isAdminOf(f.course_id)) return true; if (f.audience === "staff" || !enrolled(f.course_id, f.cohort_id)) return false;
     if (!f.lesson_id) return true; var st = lessonState(f.lesson_id); return f.audience === "after" ? st === "after" : st === "open" || st === "after"; }
   window.__mockToday = today;
@@ -86,6 +86,7 @@
   Q.prototype.insert = function (rows) { this.mode = "insert"; this.rows = [].concat(rows); return this; };
   Q.prototype.upsert = function (rows, o) { this.mode = "upsert"; this.rows = [].concat(rows); this.conflict = ((o && o.onConflict) || "id").split(","); return this; };
   Q.prototype.delete = function () { this.mode = "delete"; return this; };
+  Q.prototype.gt = function (k, v) { this.f.push(function (r) { return r[k] > v; }); return this; };
   Q.prototype.is = function (k, v) { this.f.push(function (r) { return r[k] === v || (v === null && r[k] == null); }); return this; };
   Q.prototype.then = function (res, rej) { var self = this; return new Promise(function (r) { setTimeout(function () { r(self.run()); }, 5); }).then(res, rej); };
   Q.prototype.run = function () {
