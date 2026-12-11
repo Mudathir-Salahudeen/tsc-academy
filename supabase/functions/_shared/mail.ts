@@ -80,6 +80,9 @@ export type Branded = {
   after?: string[];             // paragraphs at the end
 };
 
+/** Wraps light text on a dark box so Gmail's dark mode does not turn it dark. Other mail apps ignore it. */
+const keep = (html: string) => `<div class="gm-s"><div class="gm-d">${html}</div></div>`;
+
 /** The academy's branded email, matching the website: dark header with gold accent, photo, white card. */
 export function brandedHtml(b: Branded): string {
   const p = (t: string, extra = "") => `<p style="margin:0 0 16px;font:400 15px/1.65 ${FONT};color:${INK};${extra}">${linkify(esc(t)).replace(/\n/g, "<br>")}</p>`;
@@ -89,9 +92,8 @@ export function brandedHtml(b: Branded): string {
   const ticket = b.ticket
     ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:6px 0 22px;border-collapse:separate"><tr><td bgcolor="${INK}" style="background:${INK};background-image:linear-gradient(135deg,${INK},${INK2});border-radius:16px;padding:22px 24px">
   <div style="font:700 11px/1.4 ${FONT};color:${SUN};letter-spacing:.14em;text-transform:uppercase">${esc(b.ticket.label)}</div>
-  <div style="margin:10px 0 12px;padding:12px 16px;border:2px dashed rgba(244,183,64,.65);border-radius:12px;text-align:center;font:800 26px/1.2 ${MONO};color:#ffffff;letter-spacing:.12em">${esc(b.ticket.code)}</div>
-  <div style="font:800 18px/1.4 ${FONT};color:#ffffff">${esc(b.ticket.value)}</div>
-  ${b.ticket.note ? `<div style="margin-top:4px;font:400 13px/1.5 ${FONT};color:rgba(255,255,255,.72)">${esc(b.ticket.note)}</div>` : ""}
+  <div style="margin:10px 0 12px;padding:12px 16px;border:2px dashed #B98A33;border-radius:12px;text-align:center">${keep(`<div style="font:800 26px/1.2 ${MONO};color:#ffffff;letter-spacing:.12em">${esc(b.ticket.code)}</div>`)}</div>
+  ${keep(`<div style="font:800 18px/1.4 ${FONT};color:#ffffff">${esc(b.ticket.value)}</div>${b.ticket.note ? `<div style="margin-top:4px;font:400 13px/1.5 ${FONT};color:#C9C6D3">${esc(b.ticket.note)}</div>` : ""}`)}
 </td></tr></table>`
     : "";
   const details = b.details?.length
@@ -100,26 +102,26 @@ export function brandedHtml(b: Branded): string {
       `</table>`
     : "";
   const button = b.button
-    ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 24px"><tr><td align="center" bgcolor="${PURPLE}" style="border-radius:999px;background:${PURPLE}"><a href="${esc(b.button.url)}" style="display:block;padding:15px 26px;font:700 16px ${FONT};color:#ffffff;text-decoration:none;border-radius:999px;text-align:center">${esc(b.button.label)} &rarr;</a></td></tr></table>`
+    ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 24px"><tr><td align="center" bgcolor="${PURPLE}" style="border-radius:999px;background:${PURPLE}"><a href="${esc(b.button.url)}" style="display:block;padding:15px 26px;font:700 16px ${FONT};color:#ffffff;text-decoration:none;border-radius:999px;text-align:center">${keep(`<span style="color:#ffffff">${esc(b.button.label)} &rarr;</span>`)}</a></td></tr></table>`
     : "";
   const steps = b.steps?.length
     ? `<div style="font:700 11px/1.4 ${FONT};color:${MUTED};letter-spacing:.14em;text-transform:uppercase;margin:0 0 10px">What to do</div><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 20px">` +
       b.steps.map((t, i) => `<tr><td width="34" style="vertical-align:top;padding:0 0 12px"><div style="width:26px;height:26px;border-radius:50%;background:${TINT};font:800 13px/26px ${FONT};color:${INK};text-align:center">${i + 1}</div></td><td style="vertical-align:top;padding:2px 0 12px;font:400 14.5px/1.6 ${FONT};color:${INK}">${linkify(esc(t))}</td></tr>`).join("") +
       `</table>`
     : "";
-  return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><meta name="supported-color-schemes" content="light"><title>${esc(b.title)}</title></head>
-<body style="margin:0;padding:0;background:${PAGE}">
+  return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><meta name="supported-color-schemes" content="light"><title>${esc(b.title)}</title>
+<style>u + .body .gm-s{background:#000;mix-blend-mode:screen}u + .body .gm-d{background:#000;mix-blend-mode:difference}</style></head>
+<body class="body" style="margin:0;padding:0;background:${PAGE}">
 <div style="display:none;max-height:0;overflow:hidden;opacity:0">${esc(b.preheader)}</div>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="${PAGE}" style="background:${PAGE}"><tr><td align="center" style="padding:28px 12px">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:580px;background:#ffffff;border-radius:20px;overflow:hidden;border:1px solid ${LINE}">
 <tr><td bgcolor="${INK}" style="background:${INK};background-image:linear-gradient(135deg,${INK},${INK2});padding:22px 28px 26px">
   <table role="presentation" cellpadding="0" cellspacing="0"><tr>
     <td style="vertical-align:middle"><img src="${b.site}/email/logo-white.png" width="36" height="36" alt="" style="display:block;border:0;border-radius:9px"></td>
-    <td style="vertical-align:middle;padding-left:11px;font:800 16px/1.1 ${FONT};color:#ffffff">The Software Chasers<div style="font:600 11px/1.5 ${FONT};color:rgba(255,255,255,.6);letter-spacing:.12em;text-transform:uppercase">Academy</div></td>
+    <td style="vertical-align:middle;padding-left:11px">${keep(`<div style="font:800 16px/1.1 ${FONT};color:#ffffff">The Software Chasers</div><div style="font:600 11px/1.5 ${FONT};color:#A7A4B3;letter-spacing:.12em;text-transform:uppercase">Academy</div>`)}</td>
   </tr></table>
   <div style="height:22px;line-height:22px">&nbsp;</div>
-  ${b.eyebrow ? `<div style="font:700 12px/1.4 ${FONT};color:${SUN};letter-spacing:.14em;text-transform:uppercase;margin:0 0 8px">${esc(b.eyebrow)}</div>` : ""}
-  <h1 style="margin:0;font:800 26px/1.25 ${FONT};color:#ffffff">${esc(b.title)}</h1>
+  ${keep(`${b.eyebrow ? `<div style="font:700 12px/1.4 ${FONT};color:${SUN};letter-spacing:.14em;text-transform:uppercase;margin:0 0 8px">${esc(b.eyebrow)}</div>` : ""}<h1 style="margin:0;font:800 26px/1.25 ${FONT};color:#ffffff">${esc(b.title)}</h1>`)}
 </td></tr>
 ${image}
 <tr><td style="padding:28px 28px 8px">

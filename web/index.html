@@ -1001,6 +1001,14 @@ body.fvopen{overflow:hidden}
 .cpinv .note{margin-right:4px;font-size:13px}
 .cpchip{font-size:12.5px;padding:4px 10px;border-radius:999px;background:var(--tint);color:var(--muted)}
 .cpchip.used{background:color-mix(in srgb,var(--good) 14%,transparent);color:var(--good);font-weight:600}
+/* already enrolled */
+.enhave{display:flex;flex-direction:column;align-items:center;text-align:center;gap:8px;padding:8px 0}
+.enhave h2{margin:4px 0 0}
+.enhave p{margin:0;max-width:440px}
+.enav.done{position:static;margin:10px 0 0;padding:0;border:0;background:none;justify-content:center;flex-wrap:wrap;width:100%}
+.enav.done .btn{flex:0 1 auto}
+.ensum .entotal.enhas b{color:var(--sun)}
+@media (max-width:640px){.enav.done{flex-direction:column;align-items:stretch}.enav.done .btn{width:100%;text-align:center;justify-content:center}}
 </style>
 </head>
 <body>
@@ -2378,7 +2386,8 @@ function rEnrolledIn(cid){return LV.enrollments.some(function(x){return x.course
 function rEnrolBody(e,c){return e.step===2?rEnDetails(e,c):e.step===3?rEnPay(e,c):rEnDone(e,c);}
 function rEnDetails(e,c){
   if(LV.session){
-    if(rEnrolledIn(c.id))return '<h2>You are already enrolled</h2><p>You have a place on <b>'+esc(c.name)+'</b> for the '+esc(COHORT)+' cohort.</p><div class="enav"><button type="button" class="btn line" data-act="en-back">Choose another course</button><a class="btn big" href="#dashboard">Go to my dashboard</a></div>';
+    if(rEnrolledIn(c.id)){rInviteClear();return '<div class="enhave"><span class="bigtick"><svg viewBox="0 0 52 52" width="56" height="56"><circle cx="26" cy="26" r="24" fill="none" stroke="var(--good)" stroke-width="3"/><path d="M15 27l8 8 15-17" fill="none" stroke="var(--good)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg></span><h2>You are already enrolled</h2><p>You have a place on <b>'+esc(c.name)+'</b> for the '+esc(COHORT)+' cohort. There is nothing to pay.</p>'+
+      '<div class="enav done"><a class="btn big" id="en-open" href="#learn-'+esc(c.id)+'">Open my course</a><a class="btn line" href="#dashboard">Go to my dashboard</a></div><p class="note"><button type="button" class="flink" data-act="en-back">Enroll in another course</button></p></div>';}
     var p=LV.profile||{};
     return '<h2>Your details</h2><p class="note">You are enrolling as <b>'+esc(p.full_name||p.email)+'</b> ('+esc(p.email||"")+').</p>'+
       '<form data-form="r-en-continue" novalidate class="enform">'+(c.id==="kids"?enField("child","Child's first name","text",""):"")+
@@ -3220,11 +3229,12 @@ async function rCouponCheck(e,raw){
 /* Summary card on the enroll page shows the discount once a coupon is on. */
 function enSummary(){var e=EN(),c=e.course&&course(e.course);
   if(!c)return '<aside class="card ensum empty"><h3>Your enrollment</h3><p class="note">Pick a course to see the fee.</p></aside>';
-  var n=info(c),cp=rCp(e);
+  var n=info(c),cp=rCp(e),have=LV.session&&rEnrolledIn(c.id)&&e.step!==4;
   return '<aside class="card ensum"><img class="enimg" src="'+cph(c,720)+'" alt="" width="360" height="160"><h3>Your enrollment</h3><div><b style="font-size:17px">'+esc(c.name)+'</b><div class="note">'+n.level+', '+lenTxt(c)+'</div></div>'+
    '<dl><dt>Classes</dt><dd>'+schedTxt(c)+', live online</dd><dt>Next cohort</dt><dd>'+COHORT+'</dd><dt>Tutor</dt><dd>'+esc(S.teacher.name)+'</dd>'+
    (cp?'<dt>Course fee</dt><dd>'+naira(c.fee)+'</dd><dt>Coupon</dt><dd class="cpsave">'+esc(cp.code)+' (−'+naira(cp.discount)+')</dd>':'')+'</dl>'+
-   '<div class="entotal"><span>Total to pay</span><b>'+(cp&&cp.pay===0?'Free':naira(cp?cp.pay:c.fee))+'</b><small>'+(cp&&cp.pay===0?'Your coupon covers the full fee.':'One payment. Card, bank transfer or USSD.')+'</small></div></aside>';}
+   (have?'<div class="entotal enhas"><span>Your place</span><b>Enrolled</b><small>'+esc(COHORT)+' cohort. Nothing to pay.</small></div></aside>':
+   '<div class="entotal"><span>Total to pay</span><b>'+(cp&&cp.pay===0?'Free':naira(cp?cp.pay:c.fee))+'</b><small>'+(cp&&cp.pay===0?'Your coupon covers the full fee.':'One payment. Card, bank transfer or USSD.')+'</small></div></aside>');}
 
 /* Staff: make, list and turn off coupons. */
 function rLoadCoupons(){return Promise.all([sb.from("coupons").select("code,course_id,percent_off,expires_at,max_uses,note,is_active,created_at").order("created_at",{ascending:false}),
