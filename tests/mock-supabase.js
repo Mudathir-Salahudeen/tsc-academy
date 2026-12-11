@@ -194,7 +194,7 @@
       createSignedUrl: function (path, secs, o) {
         var f = DB.lesson_files.filter(function (x) { return x.path === path; })[0];
         if (!(path in DB.objects) || !(isAdminOf(path.split("/")[0]) || (f && canReadFile(f)))) return Promise.resolve({ data: null, error: { message: "Object not found" } });
-        DB.calls.push(["signed", path]); save(); return Promise.resolve({ data: { signedUrl: "data:text/plain,mock-file" }, error: null });
+        DB.calls.push(["signed", path]); save(); return Promise.resolve({ data: { signedUrl: window.__REAL_FILES ? "https://files.mock/" + path : "data:text/plain,mock-file" }, error: null });
       },
       remove: function (paths) { paths.forEach(function (x) { if (isAdminOf(x.split("/")[0])) delete DB.objects[x]; }); save(); return Promise.resolve({ data: [], error: null }); }
     }; } },

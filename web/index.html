@@ -858,6 +858,105 @@ a.lrow:hover b{text-decoration:underline}
 .cred div{display:flex;flex-direction:column}
 .cred code{font-size:16px;letter-spacing:.05em}
 @media (max-width:760px){.frow .btn{width:100%}.lkq{font-size:15px}}
+/* ---------- learner pages ---------- */
+.lhead{gap:8px}
+.lhead h1{font-size:clamp(26px,3.6vw,38px);font-weight:800;line-height:1.1}
+.lhead.slim{padding:24px 28px}
+.lprog{display:flex;align-items:center;gap:12px;margin-top:8px;flex-wrap:wrap;color:#fff}
+.lprog .meter{flex:1;max-width:320px;height:8px;background:rgba(255,255,255,.22)}
+.meter.gold i{background:var(--sun)}
+.larrows{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+.lhead .btn.line{color:#fff;border-color:rgba(255,255,255,.5);background:transparent}
+.ltop{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:14px;align-items:stretch}
+.nextcard{display:flex;gap:16px;align-items:center;flex-wrap:wrap;border:2px solid var(--line)}
+.nextcard.today{border-color:var(--sun);box-shadow:0 14px 34px -22px rgba(180,120,0,.6)}
+.nextcard h2{font-size:19px;margin:2px 0}
+.dtile.big{width:68px;height:68px;background:var(--tint);border:0}.dtile.big b{font-size:26px}
+.startcard{display:flex;gap:14px;align-items:center;text-decoration:none;color:inherit;background:linear-gradient(135deg,#1B1924,#2A2340);color:#fff;border:0}
+.startcard .sub{color:rgba(255,255,255,.75)}.startcard .cgo{color:var(--sun);font-size:22px}
+.sico{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;font-size:20px;background:var(--sun);color:#2A1A00;flex:none}
+.wsec{display:flex;flex-direction:column;gap:10px;width:100%;align-self:stretch}
+.ltop,.lpane,.ltabs,.lnav2{width:100%;align-self:stretch;box-sizing:border-box}
+.startcard .grow{display:flex;flex-direction:column;gap:3px}
+.whead{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}.whead h2{font-size:18px}
+.sgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.scard{display:flex;flex-direction:column;gap:6px;padding:14px 16px;border:1px solid var(--line);border-radius:14px;background:var(--surface);text-decoration:none;color:inherit;transition:border-color .15s,transform .15s,box-shadow .15s;min-height:118px}
+a.scard:hover{border-color:var(--primary);transform:translateY(-2px);box-shadow:0 14px 30px -24px rgba(40,20,90,.6)}
+.scard.today{border:2px solid var(--sun)}
+.scard.locked{opacity:.62;background:var(--bg)}
+.stop{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.stitle{line-height:1.3}
+.chip{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:700;padding:3px 9px;border-radius:999px;white-space:nowrap;background:var(--tint);color:var(--muted)}
+.chip.open{background:#E8F7EF;color:#0F6B45}.chip.good{background:#ECE6FB;color:#4B2F9E}.chip.now{background:#FFF1C9;color:#7A4E00}.chip.lock{background:var(--tint)}
+.ltabs{display:flex;gap:4px;overflow-x:auto;border-bottom:1px solid var(--line);position:sticky;top:64px;z-index:5;background:var(--bg);padding-top:6px;scrollbar-width:none}
+.ltabs::-webkit-scrollbar{display:none}
+.ltabs button{flex:none;border:0;background:none;padding:12px 16px;font:600 15px var(--body,inherit);color:var(--muted);border-bottom:3px solid transparent;cursor:pointer;white-space:nowrap}
+.ltabs button.on{color:var(--ink);border-bottom-color:var(--primary)}
+.ltabs button:focus-visible{outline:2px solid var(--primary);outline-offset:-2px;border-radius:8px}
+.lpane{display:flex;flex-direction:column;gap:14px}
+.lcols{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.lkq2{margin-top:14px;padding:14px 16px;border-left:4px solid var(--sun);background:#FFF8E6;border-radius:0 12px 12px 0;display:flex;flex-direction:column;gap:4px;color:#2A1A00}
+.lkq2 b{font-size:17px}
+.lmake{margin-top:12px;display:flex;flex-direction:column;gap:2px}
+.lsteps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
+.lsteps li{display:flex;gap:12px;align-items:flex-start;line-height:1.5}
+.lsteps .sn{flex:none;width:28px;height:28px;border-radius:50%;background:var(--primary);color:#fff;display:grid;place-items:center;font:700 13px var(--display)}
+.warnbox{border-left:4px solid #E0699A}
+.lockcard{display:flex;gap:14px;align-items:flex-start}
+.qalist{display:flex;flex-direction:column;gap:10px}.qa{display:flex;flex-direction:column;gap:3px;padding:12px 14px;border-radius:12px;background:var(--bg)}
+.lnav2{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:6px}
+.fgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px}
+.lfile{display:flex;gap:12px;align-items:center;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:var(--surface);flex-wrap:wrap}
+.lfile .grow{min-width:140px}.lfile b{display:block;line-height:1.3}
+.fbtns{display:flex;gap:6px}
+.fbadge{width:42px;height:42px;border-radius:10px;display:grid;place-items:center;font:800 11px var(--display);letter-spacing:.02em;color:#fff;flex:none;background:#6C6785}
+.fbadge.t-x{background:#1D7A47}.fbadge.t-c{background:#2E8B6A}.fbadge.t-p{background:#C8402F}.fbadge.t-n{background:#E07A1F}.fbadge.t-s{background:#C4501F}.fbadge.t-d{background:#2B5BB5}.fbadge.t-o{background:var(--primary)}
+/* viewer */
+body.fvopen{overflow:hidden}
+.fview{position:fixed;inset:0;z-index:100;background:var(--bg);display:flex;flex-direction:column}
+.fvbar{display:flex;align-items:center;gap:10px;padding:10px 16px;border-bottom:1px solid var(--line);background:var(--surface);flex-wrap:wrap}
+.fvtitle{font-size:16px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:60vw}
+.fvbody{flex:1;overflow:auto;padding:16px;display:flex;flex-direction:column;gap:10px}
+.fvmsg{padding:48px 16px;text-align:center;color:var(--muted)}
+.fvinfo{font-size:13px;color:var(--muted)}
+.fvtabs{display:flex;gap:6px;flex-wrap:wrap}.fvtabs button{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:6px 12px;font-weight:600;cursor:pointer}
+.fvtabs button.on{background:var(--ink);color:var(--surface);border-color:var(--ink)}
+.fvgrid{overflow:auto;border:1px solid var(--line);border-radius:10px;background:var(--surface);max-height:calc(100vh - 170px)}
+.fvgrid table{border-collapse:collapse;font-size:13px;min-width:100%}
+.fvgrid th,.fvgrid td{border:1px solid var(--line);padding:5px 9px;white-space:nowrap;max-width:320px;overflow:hidden;text-overflow:ellipsis;text-align:left}
+.fvgrid thead th{position:sticky;top:0;background:var(--tint);font-weight:700;color:var(--muted);text-align:center;z-index:1}
+.fvgrid th.rn{position:sticky;left:0;background:var(--tint);color:var(--muted);text-align:right;font-weight:600;z-index:2}
+.fvgrid thead th.rn{z-index:3}
+.fvgrid tbody tr:first-child td{font-weight:700;background:#FBFAFE}
+.fvgrid td.num{text-align:right;font-variant-numeric:tabular-nums}
+.fvpdf{display:flex;flex-direction:column;align-items:center;gap:14px}
+.fvpdf canvas{max-width:100%;height:auto;box-shadow:0 8px 24px -14px rgba(0,0,0,.4);background:#fff;border-radius:4px}
+.fvnb{display:flex;flex-direction:column;gap:12px;max-width:980px;width:100%;margin:0 auto}
+.nbmd{line-height:1.6}.nbmd h3,.nbmd h4,.nbmd h5{margin:6px 0}
+.nbcell pre{margin:0;padding:12px 14px;background:#1B1924;color:#EDECF2;border-radius:10px;overflow:auto;font-size:13px}
+.nbcell pre.nbout{background:var(--surface);color:var(--ink);border:1px solid var(--line);margin-top:6px;max-height:320px}
+.nbcell img{max-width:100%;margin-top:6px;background:#fff;border-radius:8px}
+@media (max-width:860px){.ltop{grid-template-columns:1fr}.lcols{grid-template-columns:1fr}}
+@media (max-width:760px){
+  .lhead.slim{padding:20px}
+  .nextcard .btn{width:100%}
+  .sgrid{grid-template-columns:1fr 1fr;gap:10px}.scard{min-height:0;padding:12px}
+  .ltabs{top:56px}.ltabs button{padding:11px 12px;font-size:14px}
+  .fgrid{grid-template-columns:1fr}.lfile .fbtns{width:100%}.lfile .fbtns .btn{flex:1}
+  .fvtitle{max-width:100%;flex-basis:100%;order:-1}
+  .fvbody{padding:10px}
+  .lnav2 .btn{flex:1;text-align:center}
+}
+@media (max-width:420px){.sgrid{grid-template-columns:1fr}}
+.reccard{gap:12px}
+.rechead{display:flex;gap:12px;align-items:center}
+.sico.play{background:var(--primary);color:#fff;font-size:16px}
+.recframe{position:relative;width:100%;aspect-ratio:16/9;border-radius:12px;overflow:hidden;background:#000}
+.recframe iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.recchip{align-self:flex-start;font-size:12px;font-weight:700;color:var(--primary);background:#ECE6FB;padding:3px 9px;border-radius:999px}
+.fvgrid table{display:table!important}.fvgrid thead{display:table-header-group!important}.fvgrid tbody{display:table-row-group!important}
+.fvgrid tr{display:table-row!important;border:0!important;padding:0!important;margin:0!important;background:none!important;box-shadow:none!important}
+.fvgrid th,.fvgrid td{display:table-cell!important}.fvgrid td::before,.fvgrid th::before{content:none!important;display:none!important}
 </style>
 </head>
 <body>
@@ -2534,6 +2633,9 @@ function rInit(){
     else if(a==="r-staff-remove"){sb.rpc("set_staff",{p_email:id,p_role:"student",p_courses:[]}).then(function(r){toast(r.error?r.error.message:"Removed from staff");rStale("staff");render();});}
     else if(a==="r-login-then-enrol"){ui.afterLogin="enrol";handled=false;}
     else if(a==="r-dl")rDownload(id,b);
+    else if(a==="r-ls-rec-del")rLessonSave(id,{recording_url:null},"Recording removed");
+    else if(a==="r-view")rViewFile(id,b.dataset.title,b);
+    else if(a==="r-ltab")rSetTab(id);
     else if(a==="r-up-open"){ui.up={lid:id==="course"?null:id};render();}
     else if(a==="r-ls-open")rLessonToggle(id,"is_open");
     else if(a==="r-ls-ans")rLessonToggle(id,"answers_open");
@@ -2549,10 +2651,10 @@ function rInit(){
   },true);
   document.addEventListener("submit",function(ev){
     var f=ev.target,k=f.dataset&&f.dataset.form;
-    if(["r-login","r-forgot","r-reset","r-signup","en-details","r-en-continue","r-profile","r-password","r-course","r-staff","waitlist","r-upload","r-add-student","r-time-all","r-ls-edit"].indexOf(k)<0)return;
+    if(["r-login","r-forgot","r-reset","r-signup","en-details","r-en-continue","r-profile","r-password","r-course","r-staff","waitlist","r-upload","r-add-student","r-time-all","r-ls-edit","r-ls-rec"].indexOf(k)<0)return;
     ev.preventDefault();ev.stopPropagation();
     var v=function(n){return f.elements[n]?String(f.elements[n].value).trim():"";};
-    var other={waitlist:rWaitJoin,"r-upload":rUpload,"r-time-all":rTimeAll,"r-ls-edit":rLessonEdit,"r-add-student":function(f){return rAddStudent(f,v);}}[k];
+    var other={waitlist:rWaitJoin,"r-upload":rUpload,"r-time-all":rTimeAll,"r-ls-edit":rLessonEdit,"r-ls-rec":rLessonRec,"r-add-student":function(f){return rAddStudent(f,v);}}[k];
     if(other){Promise.resolve(other(f)).catch(function(err){if(ui.wl)ui.wl.busy=false;if(ui.up)ui.up.busy=false;toast((err&&err.message)||"Something went wrong. Please try again.");render();});return;}
     rSubmit(k,f,v).catch(function(err){ui.busy=false;if(ui.en)ui.en.busy=false;toast((err&&err.message)||"Something went wrong. Please try again.");render();});
   },true);
@@ -2592,7 +2694,7 @@ function rMyClass(cid){var e=LV.enrollments.filter(function(x){return x.course_i
   if(e)return {course:cid,cohort:e.cohort_id,student:true};
   if(S.role==="teacher"&&LV.cohort)return {course:cid,cohort:LV.cohort.id,student:false};
   return null;}
-async function rLoadLessons(cid,coh){return q(await sb.from("lessons").select("id,num,week,module,title,class_date,class_time,is_open,answers_open").eq("course_id",cid).eq("cohort_id",coh).order("num",{ascending:true}));}
+async function rLoadLessons(cid,coh){return q(await sb.from("lessons").select("id,num,week,module,title,class_date,class_time,is_open,answers_open,recording_url").eq("course_id",cid).eq("cohort_id",coh).order("num",{ascending:true}));}
 async function rLoadLesson(id){
   var c=q(await sb.from("lesson_content").select("body").eq("lesson_id",id).maybeSingle());
   var a=q(await sb.from("lesson_answers").select("body").eq("lesson_id",id).maybeSingle());
@@ -2716,6 +2818,7 @@ function rContent(){
       '<button type="button" class="btn small ghost" data-act="r-ls-more" data-id="'+esc(l.id)+'" aria-expanded="'+more+'">'+(more?"Done":"Manage")+'</button></span></div>';
     if(!more)return row;
     return row+'<div class="spanel">'+(l.num>0?'<form class="f" data-form="r-ls-edit" data-id="'+esc(l.id)+'" novalidate style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end"><label class="fld">Class date<input type="date" name="date" value="'+esc(l.class_date)+'"></label><label class="fld" style="min-width:200px;flex:1">Time<input type="text" name="time" value="'+esc(l.class_time||"")+'"></label><button class="btn small">Save date and time</button></form>':'')+
+      '<form class="f" data-form="r-ls-rec" data-id="'+esc(l.id)+'" novalidate style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin-top:10px"><label class="fld" style="min-width:260px;flex:1">'+(l.num===0?"Introduction video link":"Class recording link")+' (Google Drive or YouTube)<input type="url" name="url" inputmode="url" placeholder="https://drive.google.com/file/d/..." value="'+esc(l.recording_url||"")+'"></label><button class="btn small">'+(l.recording_url?"Update link":"Add recording")+'</button>'+(l.recording_url?'<button type="button" class="btn small line" data-act="r-ls-rec-del" data-id="'+esc(l.id)+'">Remove</button>':'')+'</form>'+
       '<div class="rows" style="margin-top:8px">'+fileList(list)+'</div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">'+upForm(l.id,l.num)+'<a class="btn small line" href="#learn-'+esc(cid)+'-'+l.num+'">Preview as a student</a></div></div>';}).join("")+'</div></section>';
   return h;}
 
@@ -2843,10 +2946,195 @@ async function rTimeAll(f){
   var r=await sb.from("lessons").update({class_time:t}).eq("course_id",ui.ccid).eq("cohort_id",LV.cohort.id).gt("num",0).select("id");
   if(r.error){toast(r.error.message);return;}
   rStale();render();toast("Time changed on "+(r.data||[]).length+" sessions");}
+async function rLessonRec(f){
+  var v=String(f.elements.url.value||"").trim();
+  if(v&&!/^https:\/\/\S+$/.test(v)){toast("Paste a full link that starts with https://");return;}
+  rLessonSave(f.dataset.id,{recording_url:v||null},v?"Recording link saved. Students see it once the session is open.":"Recording removed");}
 async function rLessonEdit(f){
   var d=f.elements.date.value,t=String(f.elements.time.value||"").trim();
   if(!/^\d{4}-\d{2}-\d{2}$/.test(d)){toast("Choose a date");return;}
   rLessonSave(f.dataset.id,{class_date:d,class_time:t||null},"Date and time saved");}
+
+/* ================= Learner pages: class page, session tabs, file viewer ================= */
+/* These replace the earlier rLearnCourse, rLearnLesson and rFileRows (later declarations win). */
+
+function fExt(p){var m=/\.([a-z0-9]+)$/i.exec(p||"");return m?m[1].toLowerCase():"";}
+var FTYPE={xlsx:["XLS","x"],xls:["XLS","x"],csv:["CSV","c"],pdf:["PDF","p"],ipynb:["NB","n"],pptx:["PPT","s"],ppt:["PPT","s"],docx:["DOC","d"],doc:["DOC","d"]};
+function fCanView(p){return ["xlsx","xls","csv","pdf","ipynb"].indexOf(fExt(p))>=0;}
+function fBadge(p){var t=FTYPE[fExt(p)]||[(fExt(p)||"file").toUpperCase().slice(0,4),"o"];return '<span class="fbadge t-'+t[1]+'" aria-hidden="true">'+t[0]+'</span>';}
+
+/* ---------- class recordings (Google Drive or YouTube) ---------- */
+function recEmbed(u){if(!u)return null;var m;
+  if((m=/drive\.google\.com\/file\/d\/([A-Za-z0-9_-]+)/.exec(u))||(m=/drive\.google\.com\/open\?id=([A-Za-z0-9_-]+)/.exec(u)))return "https://drive.google.com/file/d/"+m[1]+"/preview";
+  if((m=/(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/embed\/)([A-Za-z0-9_-]{6,})/.exec(u)))return "https://www.youtube-nocookie.com/embed/"+m[1];
+  return null;}
+function rRecCard(l,title){if(!l.recording_url)return "";var e=recEmbed(l.recording_url);
+  return '<section class="card lsec reccard"><div class="rechead"><span class="sico play" aria-hidden="true">&#9654;</span><div><h2>'+title+'</h2><p class="note">'+(e?'Watch here, or open it in a new tab if it does not play.':'Opens in a new tab.')+'</p></div></div>'+
+    (e?'<div class="recframe"><iframe src="'+esc(e)+'" title="'+esc(title)+'" allow="autoplay; encrypted-media; fullscreen" allowfullscreen loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe></div>':'')+
+    '<a class="flink" href="'+esc(l.recording_url)+'" target="_blank" rel="noopener">Open the video in a new tab &#8599;</a></section>';}
+
+/* ---------- class page ---------- */
+function rLearnCourse(cid){
+  var c=course(cid)||{id:cid,name:cname(cid),color:"#7A5CD1"},cls=rMyClass(cid);
+  if(!cls)return '<div class="card"><h1>'+esc(c.name)+'</h1><p>You are not enrolled in this course.</p><a class="btn" href="#courses">Back to my courses</a></div>';
+  var key="lessons:"+cid+":"+cls.cohort,ls=rNeed(key,function(){return rLoadLessons(cid,cls.cohort);});
+  if(!ls)return rLoadingBox(esc(c.name))+rErr(key);
+  var real=ls.filter(function(l){return l.num>0;}),done=real.filter(function(l){return l.is_open;}).length,pct=real.length?Math.round(done*100/real.length):0;
+  var h='<section class="cphead ph lhead" style="'+pbg(cph(c,1600))+'"><a class="flink" href="#'+(cls.student?"courses":"teach-content")+'">&larr; '+(cls.student?"My courses":"Content")+'</a>'+
+    '<span class="eyebrow">'+(cls.student?"Your class":"Staff preview")+' · '+esc(cohortName(cls.cohort))+'</span><h1>'+esc(c.name)+'</h1>'+
+    (c.sched?'<p class="note">'+esc(c.sched)+', live online</p>':'')+
+    (real.length?'<div class="lprog"><div class="meter gold"><i style="width:'+pct+'%"></i></div><span><b>'+done+' of '+real.length+'</b> sessions opened</span></div>':'')+'</section>';
+  if(!ls.length)return h+'<div class="card"><p>The sessions for this class have not been added yet. Check back soon.</p></div>';
+  /* next class */
+  var nx=rNextLesson(ls),start=ls.filter(function(l){return l.num===0;})[0];
+  var top='';
+  if(nx){var d=new Date(nx.class_date+"T12:00:00Z");
+    top+='<section class="card nextcard'+(isToday(nx)?' today':'')+'"><span class="dtile big"><b>'+d.getUTCDate()+'</b><span>'+d.toLocaleDateString("en-GB",{month:"short",timeZone:"UTC"})+'</span></span>'+
+      '<div class="grow"><span class="eyebrow">'+(isToday(nx)?"Today's class":"Next class")+'</span><h2>Session '+nx.num+': '+esc(nx.title)+'</h2><p class="note">'+longDate(nx.class_date)+(nx.class_time?", "+esc(nx.class_time):"")+'</p></div>'+
+      (nx.is_open||!cls.student?'<a class="btn big" href="#learn-'+cid+'-'+nx.num+'">Open session</a>':'<span class="pill">Opens when your tutor starts class</span>')+'</section>';}
+  else top+='<section class="card nextcard"><div class="grow"><span class="eyebrow">Well done</span><h2>All sessions have taken place</h2><p class="note">You can still open every session below.</p></div></section>';
+  if(start)top+='<a class="card startcard" href="#learn-'+cid+'-0"><span class="sico" aria-hidden="true">&#9733;</span><span class="grow"><b>Before you start</b><span class="sub">'+(start.recording_url?'Watch the introduction video, then set':'Set')+' up your laptop, read how you earn your certificate and get the cheat sheets.</span></span><span class="cgo" aria-hidden="true">&rarr;</span></a>';
+  h+='<div class="ltop">'+top+'</div>';
+  /* sessions by week */
+  var weeks=[];real.forEach(function(l){var w=weeks[weeks.length-1];if(!w||w.week!==l.week)weeks.push(w={week:l.week,module:l.module,items:[]});w.items.push(l);});
+  h+=weeks.map(function(w){return '<div class="wsec"><div class="whead"><h2>Week '+esc(String(w.week||""))+'</h2><span class="note">'+esc(w.module||"")+'</span></div><div class="sgrid">'+w.items.map(function(l){
+      var st=lState(l),open=st!=="locked"||!cls.student,today=isToday(l);
+      var chip=st==="locked"?'<span class="chip lock">&#128274; Not open yet</span>':today?'<span class="chip now">Today</span>':st==="answers"?'<span class="chip good">Answers out</span>':'<span class="chip open">Open</span>';
+      var inner='<span class="stop"><span class="snum">'+l.num+'</span>'+chip+'</span><b class="stitle">'+esc(l.title)+'</b><span class="sub">'+shortDate(l.class_date)+(l.class_time?", "+esc(l.class_time):"")+'</span>'+(l.recording_url&&open?'<span class="recchip">&#9654; Recording</span>':'');
+      return open?'<a class="scard'+(today?' today':'')+'" href="#learn-'+cid+'-'+l.num+'">'+inner+'</a>':'<div class="scard locked" aria-disabled="true">'+inner+'</div>';}).join("")+'</div></div>';}).join("");
+  return h;}
+
+/* ---------- files ---------- */
+function rFileRows(files){if(!files||!files.length)return "";
+  return '<div class="fgrid">'+files.map(function(f){var can=fCanView(f.path);
+    return '<div class="lfile">'+fBadge(f.path)+'<span class="grow"><b>'+esc(f.title)+'</b><span class="sub">'+esc(KIND_LABEL[f.kind]||"File")+(f.size_bytes?" · "+fmtSize(f.size_bytes):"")+'</span></span>'+
+      '<span class="fbtns">'+(can?'<button type="button" class="btn small" data-act="r-view" data-id="'+esc(f.path)+'" data-title="'+esc(f.title)+'">View</button>':'')+
+      '<button type="button" class="btn small '+(can?'line':'')+'" data-act="r-dl" data-id="'+esc(f.path)+'" aria-label="Download '+esc(f.title)+'">Download</button></span></div>';}).join("")+'</div>';}
+
+/* ---------- session page with tabs ---------- */
+function rTabs2(tabs,cur){return '<div class="ltabs" role="tablist">'+tabs.map(function(t){return '<button type="button" role="tab" aria-selected="'+(t[0]===cur)+'" class="'+(t[0]===cur?"on":"")+'" data-act="r-ltab" data-id="'+t[0]+'">'+t[1]+'</button>';}).join("")+'</div>';}
+function rBlock(title,inner,cls){return inner?'<section class="card lsec'+(cls?" "+cls:"")+'">'+(title?'<h2>'+title+'</h2>':'')+inner+'</section>':"";}
+function rSteps(items){if(!items||!items.length)return "";return '<ol class="lsteps">'+items.map(function(x,i){return '<li><span class="sn">'+(i+1)+'</span><span>'+esc(x)+'</span></li>';}).join("")+'</ol>';}
+function rLearnLesson(cid,num){
+  var c=course(cid)||{id:cid,name:cname(cid)},cls=rMyClass(cid);
+  if(!cls)return rLearnCourse(cid);
+  var key="lessons:"+cid+":"+cls.cohort,ls=rNeed(key,function(){return rLoadLessons(cid,cls.cohort);});
+  if(!ls)return rLoadingBox("Session")+rErr(key);
+  var l=ls.filter(function(x){return x.num===num;})[0];
+  if(!l)return '<div class="card"><p>We could not find that session.</p><a class="btn" href="#learn-'+cid+'">All sessions</a></div>';
+  var st=lState(l),i=ls.indexOf(l),prev=ls[i-1],next=ls[i+1];
+  var canOpen=function(x){return x&&(x.is_open||!cls.student);};
+  var arrows='<div class="larrows">'+(canOpen(prev)?'<a class="btn line small" href="#learn-'+cid+'-'+prev.num+'" aria-label="Previous session">&larr; '+(prev.num?"Session "+prev.num:"Start")+'</a>':'')+
+    (canOpen(next)?'<a class="btn line small" href="#learn-'+cid+'-'+next.num+'" aria-label="Next session">Session '+next.num+' &rarr;</a>':'')+'</div>';
+  var head='<section class="cphead ph lhead slim" style="'+pbg(cph(c,1600))+'"><a class="flink" href="#learn-'+cid+'">&larr; '+esc(c.name)+'</a>'+
+    '<span class="eyebrow">'+(l.num?'Week '+esc(String(l.week))+' · Session '+l.num:'Before you start')+'</span><h1>'+esc(l.title)+'</h1>'+
+    (l.num?'<p class="note">'+longDate(l.class_date)+(l.class_time?", "+esc(l.class_time):"")+(isToday(l)?' · <span class="chip now">Today</span>':'')+'</p>':'<p class="note">Read this before your first class.</p>')+arrows+'</section>';
+  if(st==="locked"&&cls.student)return head+'<section class="card lsec lockcard"><span class="sico" aria-hidden="true">&#128274;</span><div><h2>Not open yet</h2><p>This session is not open yet. Your tutor opens it for class, planned for <b>'+longDate(l.class_date)+(l.class_time?", "+esc(l.class_time):"")+'</b>.</p></div></section>';
+  var dkey="lesson:"+l.id,dt=rNeed(dkey,function(){return rLoadLesson(l.id);});
+  if(!dt)return head+'<p class="note" role="status">Loading…</p>'+rErr(dkey);
+  var b=dt.content||{},ans=dt.answers,files=dt.files||[];
+  var sol=files.filter(function(f){return f.kind==="solution";}),mainF=files.filter(function(f){return f.kind!=="solution";});
+  var staffNote=cls.student?'':'<p class="note demo">Staff preview. '+(st==="locked"?'Students cannot see this session yet. Open it on the Content page.':st==="open"?'Students can see this session. Answers are still hidden.':'Students can see this session and its answers.')+'</p>';
+  var tabs=[],panes={};
+  if(l.num===0){
+    panes.welcome=rRecCard(l,"Watch this first: introduction")+rBlock("",b.intro?'<p class="lstory">'+esc(b.intro)+'</p>':"")+rBlock("By the end of the course you will be able to",rList(b.outcomes,true));
+    panes.setup=rBlock("Set up before your first class",b.setup&&b.setup.length?'<div class="fgrid">'+b.setup.map(function(s){return '<div class="lfile"><span class="fbadge t-o" aria-hidden="true">&#10003;</span><span class="grow"><b>'+esc(s.item)+'</b><span class="sub">'+esc(s.details)+'</span></span></div>';}).join("")+'</div>':"");
+    panes.files=rBlock("Course files",rFileRows(mainF));
+    panes.cert=rBlock("How you earn your certificate",b.grading?'<div class="tablewrap"><table><thead><tr><th>Part</th><th>Weight</th></tr></thead><tbody>'+b.grading.map(function(g){return '<tr><td>'+esc(g.part)+'</td><td class="num">'+g.weight+'%</td></tr>';}).join("")+'</tbody></table></div><p class="note" style="margin-top:8px">'+esc(b.certificate||"")+'</p>':"");
+    panes.cheats=b.cheats&&b.cheats.length?["Excel","DAX","pandas"].map(function(t){var rows=b.cheats.filter(function(x){return x.tool===t;});return rows.length?rBlock(t,'<div class="tablewrap"><table><thead><tr><th>Task</th><th>Formula or code</th><th>Notes</th></tr></thead><tbody>'+rows.map(function(x){return '<tr><td>'+esc(x.task)+'</td><td><code>'+esc(x.code)+'</code></td><td>'+esc(x.notes)+'</td></tr>';}).join("")+'</tbody></table></div>'):"";}).join(""):"";
+    [["welcome","Welcome"],["setup","Set up"],["files","Files"+(mainF.length?" ("+mainF.length+")":"")],["cert","Certificate"],["cheats","Cheat sheets"]].forEach(function(t){if(panes[t[0]])tabs.push(t);});
+  }else{
+    var kq=b.key_question?'<div class="lkq2"><span class="eyebrow">Key question</span><b>'+esc(b.key_question)+'</b></div>':"";
+    panes.overview=rRecCard(l,"Class recording")+rBlock("The story",(b.scenario?'<p class="lstory">'+esc(b.scenario).replace(/\n/g,"<br>")+'</p>':"")+kq+(b.deliverable?'<p class="lmake"><span class="note">What you will make</span><b>'+esc(b.deliverable)+'</b></p>':""))+
+      '<div class="lcols">'+rBlock("Goals for today",rList(b.objectives))+rBlock("What we cover",rList(b.topics))+'</div>'+rBlock("Class plan",rSteps(b.plan));
+    panes.files=rBlock("Files for this session",rFileRows(mainF)+(b.files_from?'<p class="note" style="margin-top:10px">Also use the files from <a href="#learn-'+cid+'-'+b.files_from+'">session '+b.files_from+'</a>.</p>':"")+(b.data_files&&b.data_files.length?'<p class="note" style="margin-top:8px">Data used: '+b.data_files.map(esc).join("; ")+'</p>':""))||(b.files_from?rBlock("Files for this session",'<p>This session uses the files from <a href="#learn-'+cid+'-'+b.files_from+'">session '+b.files_from+'</a>.</p>'):"");
+    panes.lab=rBlock("Lab: step by step",rSteps(b.lab))+rBlock("Common mistakes",rList(b.mistakes),"warnbox");
+    panes.practice=rBlock("Practice exercises",rList(b.exercises))+rBlock("Quick quiz",b.quiz&&b.quiz.length?rList(b.quiz,true)+(ans?'<p class="note">See the Answers tab to check yourself.</p>':'<p class="note">Answers appear in the Answers tab once your tutor releases them.</p>'):"")+
+      rBlock("Take-home task",b.take_home?'<p>'+esc(b.take_home)+'</p>':"")+
+      (b.rubric?rBlock(esc(b.rubric.name)+": how it is marked",'<div class="tablewrap"><table><thead><tr><th>Criterion</th><th>Marks</th><th>Full marks look like</th><th>Partial credit</th><th>Needs work</th></tr></thead><tbody>'+b.rubric.rows.map(function(r){return '<tr><td><b>'+esc(r.criterion)+'</b></td><td class="num">'+esc(r.marks)+'</td><td>'+esc(r.full||"")+'</td><td>'+esc(r.partial||"")+'</td><td>'+esc(r.weak||"")+'</td></tr>';}).join("")+'</tbody></table></div>'):"");
+    var hasAns=ans&&((ans.quiz&&ans.quiz.length)||(ans.checks&&ans.checks.length));
+    panes.answers=hasAns||sol.length?(sol.length?rBlock("Solution files",rFileRows(sol)):"")+(ans&&ans.quiz&&ans.quiz.length?rBlock("Quiz answers",'<div class="qalist">'+ans.quiz.map(function(x){return '<div class="qa"><b>'+esc(x.q)+'</b><span>'+esc(x.a)+'</span></div>';}).join("")+'</div>'):"")+
+      (ans&&ans.checks&&ans.checks.length?rBlock("Check your numbers",'<div class="tablewrap"><table><thead><tr><th>Question</th><th>Answer</th><th>How</th></tr></thead><tbody>'+ans.checks.map(function(x){return '<tr><td>'+esc(x.q)+'</td><td><b>'+esc(x.a)+'</b></td><td>'+esc(x.how)+'</td></tr>';}).join("")+'</tbody></table></div>'):""):
+      '<section class="card lsec lockcard"><span class="sico" aria-hidden="true">&#128274;</span><div><h2>Answers come after class</h2><p class="note">Your tutor releases the answers and solution files after the session. Try the lab and practice first.</p></div></section>';
+    [["overview","Overview"],["files","Files"+(mainF.length?" ("+mainF.length+")":"")],["lab","Lab"],["practice","Practice"],["answers",(hasAns||sol.length?"Answers":"&#128274; Answers")]].forEach(function(t){if(panes[t[0]])tabs.push(t);});
+  }
+  var tk="ltab:"+cid+":"+num;ui.ltabs=ui.ltabs||{};
+  var cur=ui.ltabs[tk]&&panes[ui.ltabs[tk]]?ui.ltabs[tk]:tabs.length?tabs[0][0]:null;
+  return head+staffNote+(tabs.length?rTabs2(tabs,cur)+'<div class="lpane" role="tabpanel" data-tab="'+cur+'">'+panes[cur]+'</div>':'<div class="card"><p>Nothing has been added to this session yet.</p></div>')+
+    '<div class="lnav2">'+(canOpen(prev)?'<a class="btn line" href="#learn-'+cid+'-'+prev.num+'">&larr; '+(prev.num?"Session "+prev.num:"Before you start")+'</a>':'<span></span>')+
+    (canOpen(next)?'<a class="btn" href="#learn-'+cid+'-'+next.num+'">Next: Session '+next.num+' &rarr;</a>':'<a class="btn line" href="#learn-'+cid+'">All sessions</a>')+'</div>';}
+function rSetTab(id){var p=(ui.lp||"").split("-"),tk="ltab:"+p[0]+":"+(p.length>1?parseInt(p[1],10):"");ui.ltabs=ui.ltabs||{};ui.ltabs[tk]=id;ui.keep=true;render();ui.keep=false;
+  var t=document.querySelector('.ltabs [data-id="'+id+'"]');if(t){t.focus();var tb=document.querySelector(".ltabs");if(tb&&tb.getBoundingClientRect().top<0)tb.scrollIntoView({block:"start"});}}
+
+/* ---------- full-screen file viewer ---------- */
+var FV={el:null,last:null,token:0};
+function rLoadScript(src){return new Promise(function(res,rej){if(document.querySelector('script[data-src="'+src+'"]')){res();return;}var s=document.createElement("script");s.src=src;s.async=true;s.dataset.src=src;s.onload=function(){res();};s.onerror=function(){rej(new Error("Could not load the viewer. Check your connection."));};document.head.appendChild(s);});}
+function fvClose(){if(!FV.el)return;FV.token++;FV.el.remove();FV.el=null;document.body.classList.remove("fvopen");document.removeEventListener("keydown",fvKey,true);if(FV.last&&FV.last.focus)FV.last.focus();}
+function fvKey(e){if(e.key==="Escape"){e.preventDefault();fvClose();}
+  else if(e.key==="Tab"&&FV.el){var f=FV.el.querySelectorAll("button,a[href],[tabindex]");if(!f.length)return;var a=f[0],z=f[f.length-1];if(e.shiftKey&&document.activeElement===a){e.preventDefault();z.focus();}else if(!e.shiftKey&&document.activeElement===z){e.preventDefault();a.focus();}}}
+async function rViewFile(path,title,btn){
+  fvClose();FV.last=btn||document.activeElement;var tok=++FV.token;
+  var el=document.createElement("div");el.className="fview";el.setAttribute("role","dialog");el.setAttribute("aria-modal","true");el.setAttribute("aria-label",title||"File preview");
+  el.innerHTML='<div class="fvbar">'+fBadge(path)+'<b class="fvtitle">'+esc(title||path.split("/").pop())+'</b><span class="grow"></span><button type="button" class="btn small" id="fv-dl">Download</button><button type="button" class="btn small line" id="fv-close" aria-label="Close preview">Close</button></div><div class="fvbody" id="fv-body"><p class="fvmsg" role="status">Opening the file…</p></div>';
+  document.body.appendChild(el);FV.el=el;document.body.classList.add("fvopen");document.addEventListener("keydown",fvKey,true);
+  el.querySelector("#fv-close").onclick=fvClose;el.querySelector("#fv-dl").onclick=function(){rDownload(path,this);};el.querySelector("#fv-close").focus();
+  var body=el.querySelector("#fv-body"),ext=fExt(path);
+  var show=function(h){if(tok===FV.token&&FV.el)body.innerHTML=h;};
+  try{
+    var r=await sb.storage.from(FILES_BUCKET).createSignedUrl(path,600);
+    if(r.error||!r.data)throw new Error("This file is not open to you yet.");
+    var res=await fetch(r.data.signedUrl);if(!res.ok)throw new Error("Could not open the file.");
+    var buf=await res.arrayBuffer();if(tok!==FV.token)return;
+    if(ext==="xlsx"||ext==="xls"||ext==="csv")await fvSheet(buf,ext,body,tok);
+    else if(ext==="pdf")await fvPdf(buf,body,tok);
+    else if(ext==="ipynb")fvNotebook(buf,body);
+    else show('<p class="fvmsg">This file type cannot be previewed here. Use Download to open it on your device.</p>');
+  }catch(e){show('<p class="fvmsg">'+esc(e.message||"Could not open the file.")+' You can still try Download.</p>');}}
+
+var FV_MAXR=500,FV_MAXC=40;
+function colName(n){var s="";n++;while(n>0){var m=(n-1)%26;s=String.fromCharCode(65+m)+s;n=Math.floor((n-1)/26);}return s;}
+async function fvSheet(buf,ext,body,tok){
+  await rLoadScript("vendor/xlsx.mini.min.js");if(tok!==FV.token)return;
+  var wb=ext==="csv"?XLSX.read(new TextDecoder("utf-8").decode(buf),{type:"string",raw:true}):XLSX.read(new Uint8Array(buf),{type:"array",cellDates:true});
+  var names=wb.SheetNames,cur=0;
+  var draw=function(){if(tok!==FV.token)return;
+    var ws=wb.Sheets[names[cur]],rows=XLSX.utils.sheet_to_json(ws,{header:1,raw:false,blankrows:false,defval:"",dateNF:"yyyy-mm-dd"});
+    var total=rows.length,cols=rows.reduce(function(m,r){return Math.max(m,r.length);},0),shownC=Math.min(cols,FV_MAXC),shown=rows.slice(0,FV_MAXR);
+    var h=(names.length>1?'<div class="fvtabs" role="tablist">'+names.map(function(n,k){return '<button type="button" role="tab" aria-selected="'+(k===cur)+'" class="'+(k===cur?"on":"")+'" data-k="'+k+'">'+esc(n)+'</button>';}).join("")+'</div>':'')+
+      '<p class="fvinfo">'+total.toLocaleString("en")+' row'+(total===1?"":"s")+' · '+cols+' column'+(cols===1?"":"s")+(total>FV_MAXR||cols>FV_MAXC?' · showing the first '+Math.min(total,FV_MAXR)+' rows'+(cols>FV_MAXC?' and '+FV_MAXC+' columns':'')+'. Download to see everything.':'')+'</p>'+
+      (total?'<div class="fvgrid"><table><thead><tr><th class="rn"></th>'+Array.from({length:shownC},function(_,k){return '<th>'+colName(k)+'</th>';}).join("")+'</tr></thead><tbody>'+
+        shown.map(function(r,ri){return '<tr><th class="rn">'+(ri+1)+'</th>'+Array.from({length:shownC},function(_,k){var v=r[k]==null?"":String(r[k]).replace(/^(\d{4}-\d{2}-\d{2})[ T]00:00(:00)?$/,"$1");return '<td'+(/^-?[\d,.]+%?$/.test(v)&&v!==""?' class="num"':'')+'>'+esc(v)+'</td>';}).join("")+'</tr>';}).join("")+'</tbody></table></div>':'<p class="fvmsg">This sheet is empty.</p>');
+    body.innerHTML=h;
+    body.querySelectorAll(".fvtabs button").forEach(function(b){b.onclick=function(){cur=+b.dataset.k;draw();var t=body.querySelector('.fvtabs [data-k="'+cur+'"]');if(t)t.focus();};});};
+  draw();}
+var PDFJS=null;
+async function fvPdf(buf,body,tok){
+  if(!PDFJS){PDFJS=await import(new URL("vendor/pdfjs/pdf.min.js",location.href).href);PDFJS.GlobalWorkerOptions.workerSrc=new URL("vendor/pdfjs/pdf.worker.min.js",location.href).href;}
+  if(tok!==FV.token)return;
+  var doc=await PDFJS.getDocument({data:new Uint8Array(buf),isEvalSupported:false}).promise;if(tok!==FV.token)return;
+  var n=doc.numPages,max=Math.min(n,60);
+  body.innerHTML='<p class="fvinfo">'+n+' page'+(n===1?"":"s")+(n>max?' · showing the first '+max+'. Download to see everything.':'')+'</p><div class="fvpdf"></div>';
+  var wrap=body.querySelector(".fvpdf"),width=Math.min(wrap.clientWidth||800,980),dpr=Math.min(window.devicePixelRatio||1,2);
+  for(var p=1;p<=max;p++){if(tok!==FV.token)return;
+    var page=await doc.getPage(p),v1=page.getViewport({scale:1}),scale=width/v1.width,vp=page.getViewport({scale:scale*dpr});
+    var cv=document.createElement("canvas");cv.width=Math.floor(vp.width);cv.height=Math.floor(vp.height);cv.style.width=Math.floor(vp.width/dpr)+"px";cv.setAttribute("aria-label","Page "+p);cv.setAttribute("role","img");
+    wrap.appendChild(cv);await page.render({canvasContext:cv.getContext("2d"),viewport:vp}).promise;}}
+function nbText(x){return Array.isArray(x)?x.join(""):String(x||"");}
+function mdLite(t){var out=[],inCode=false,code=[];t.split("\n").forEach(function(line){
+    if(/^```/.test(line)){if(inCode){out.push('<pre><code>'+esc(code.join("\n"))+'</code></pre>');code=[];}inCode=!inCode;return;}
+    if(inCode){code.push(line);return;}
+    var h=/^(#{1,4})\s+(.*)$/.exec(line);var s=esc(h?h[2]:line).replace(/\*\*(.+?)\*\*/g,"<b>$1</b>").replace(/`([^`]+)`/g,"<code>$1</code>");
+    if(h)out.push('<h'+(h[1].length+2)+'>'+s+'</h'+(h[1].length+2)+'>');else if(/^\s*[-*]\s+/.test(line))out.push('<p class="nbli">&bull; '+s.replace(/^\s*[-*]\s+/,"")+'</p>');else if(line.trim())out.push('<p>'+s+'</p>');});
+  if(code.length)out.push('<pre><code>'+esc(code.join("\n"))+'</code></pre>');return out.join("");}
+function fvNotebook(buf,body){
+  var nb=JSON.parse(new TextDecoder("utf-8").decode(buf)),cells=nb.cells||[];
+  body.innerHTML='<p class="fvinfo">'+cells.length+' cells. This is a read-only view. Download to run it in Jupyter or Colab.</p><div class="fvnb">'+cells.map(function(c){
+    if(c.cell_type==="markdown")return '<div class="nbmd">'+mdLite(nbText(c.source))+'</div>';
+    if(c.cell_type!=="code")return "";
+    var outs=(c.outputs||[]).map(function(o){var d=o.data||{};
+      if(d["image/png"])return '<img alt="Output chart" src="data:image/png;base64,'+esc(nbText(d["image/png"]).replace(/\s/g,""))+'">';
+      var t=o.text||d["text/plain"];return t?'<pre class="nbout">'+esc(nbText(t)).slice(0,4000)+'</pre>':"";}).join("");
+    return '<div class="nbcell"><pre><code>'+esc(nbText(c.source))+'</code></pre>'+outs+'</div>';}).join("")+'</div>';}
 
 if(REAL){S=seed();S.teacher={name:"Mudathir M. Salahudeen"};rInit();}
 else if(WANT_LIVE){S=seed();S.teacher={name:"Mudathir M. Salahudeen"};persist=function(){};["login","staff-login","enrol"].forEach(function(k){VIEWS[k]=rOffline;});render();}
