@@ -86,7 +86,7 @@ async def live_tests(browser):
     await go(page, "course-da")
     check("course page: Data Analysis shows the real class days", "Mondays to Wednesdays" in await text(page, "main"))
     await go(page, "course-ml")
-    check("course page: a closed course says it is not open", "Not open yet" in await text(page, "aside") and "₦" not in await text(page, "aside"))
+    check("course page: a closed course says it is not open", "Opening soon" in await text(page, "aside.side") and "₦" not in await text(page, "aside.side"))
     await page.click("#enrol-course")
     await page.wait_for_timeout(300)
     check("waitlist: the button opens the waitlist form", (await page.evaluate("location.hash")) == "#waitlist-ml")

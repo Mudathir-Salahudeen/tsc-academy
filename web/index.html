@@ -757,12 +757,29 @@ details.fcol h3{color:var(--ink);font-size:14px;margin:0}
 .chero figure.demo{background:var(--surface);color:var(--ink);padding:0;border:1px solid rgba(255,255,255,.18);border-radius:18px;box-shadow:0 40px 80px -30px rgba(0,0,0,.7)}
 .ph .demo b{color:var(--primary)}
 .ph .demo .note,.ph .demo figcaption{color:var(--muted)}
+.ph .hl{color:var(--sun);position:relative;white-space:nowrap}
+.band.facts{padding-top:0;padding-bottom:0;background:var(--surface);position:relative;z-index:2}
+.factbar{display:grid;grid-template-columns:repeat(4,1fr);margin-top:-52px;background:var(--surface);border:1px solid var(--line);border-radius:18px;box-shadow:0 24px 50px -28px rgba(20,15,40,.45);overflow:hidden}
+.factbar>div{padding:20px 24px;display:flex;flex-direction:column;gap:2px;border-left:1px solid var(--line)}
+.factbar>div:first-child{border-left:0}
+.factbar b{font:800 22px var(--display);color:var(--ink)}
+.factbar>div:first-child b{color:var(--primary)}
+.factbar span{font-size:14px;color:var(--muted)}
+.band.ph.homehero{padding-bottom:120px}
 .cphead{border-radius:var(--r);padding:28px;margin-bottom:4px;display:flex;flex-direction:column;gap:6px}
 @media (max-width:760px){
   .ph::after{background:linear-gradient(180deg,rgba(14,12,22,.72),rgba(14,12,22,.9))}
   .band.ph{padding-top:40px;padding-bottom:40px}
   .sbanner{min-height:180px;padding:22px}
   .meetin{grid-template-columns:1fr;gap:20px}
+  .chero figure.demo{display:none}
+  .ph .hl{white-space:normal}
+  .factbar{grid-template-columns:1fr 1fr;margin-top:-36px}
+  .factbar>div{padding:14px 16px;border-left:0;border-top:1px solid var(--line)}
+  .factbar>div:nth-child(-n+2){border-top:0}
+  .factbar>div:nth-child(even){border-left:1px solid var(--line)}
+  .factbar b{font-size:18px}
+  .band.ph.homehero{padding-bottom:72px}
   .homehero .lhero .txt>div:not(.chips){flex-direction:column;align-self:stretch;flex-wrap:nowrap!important}
   .homehero .lhero .txt>div:not(.chips)>.btn{width:100%;text-align:center;white-space:normal}
   main.home .ph .btn.line{background:transparent;color:#fff;border-color:rgba(255,255,255,.55)}
@@ -1319,10 +1336,11 @@ function vHome(){
     ["Do the work","Submit assignments on the portal and get marks and feedback."],
     ["Get certified","Pass your assessments and download your certificate."]];
   var fees=openCourses().map(function(c){return c.fee;}),lo=Math.min.apply(null,fees),hi=Math.max.apply(null,fees);
-  return '<section class="band ph homehero" id="home-hero" style="'+pbg(phu(PH.hero,1800))+'"><div class="in lhero"><div class="txt"><span class="pill" style="background:var(--surface)">'+(COHORT_LINE||"Next cohort starts "+COHORT)+'</span><h1>Learn data, AI, software and design with a tutor beside you</h1>'+
+  return '<section class="band ph homehero" id="home-hero" style="'+pbg(phu(PH.hero,1800))+'"><div class="in lhero"><div class="txt"><span class="pill" style="background:var(--surface)">'+(COHORT_LINE||"Next cohort starts "+COHORT)+'</span><h1>Learn data, AI, software and design with <span class="hl">a tutor beside you</span></h1>'+
    ''+
    '<div style="display:flex;gap:10px;flex-wrap:wrap"><a class="btn big" id="enrol-hero" href="#enrol">Join the '+COHORT.split(" ")[0]+' cohort</a><button type="button" class="btn line big" data-scroll="home-meet"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" style="vertical-align:-2px;margin-right:6px"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg>Watch my 1-minute intro</button></div>'+
    '</div></div></section>'+
+   '<section class="band facts"><div class="in"><div class="factbar">'+[[S.courses.length+' courses','in '+GROUPS.length+' schools'],['Live classes','taught by your tutor'],['Since 2023','teaching data science'],['Certificate','for every course']].map(function(f){return '<div><b>'+f[0]+'</b><span>'+f[1]+'</span></div>';}).join('')+'</div></div></section>'+
    '<section class="band meet" id="home-meet"><div class="in meetin"><div class="vwrap" id="home-tutor"><video id="welcome-video" controls playsinline preload="metadata" poster="welcome-poster.jpg" src="welcome.mp4" aria-label="Video from your tutor, '+esc(S.teacher.name)+'"></video><button type="button" class="vplay" id="welcome-play" data-act="play-welcome" aria-label="Play the video from your tutor"><svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg></button></div><div class="meettxt"><span class="eyebrow">Meet your tutor</span><h2>'+esc(S.teacher.name)+'</h2><p class="note" style="font-weight:600">'+TUTOR.role+'</p><p>Watch this one-minute video to hear how I teach and what you will build with me. I teach every class myself, mark your work and answer your questions.</p><ul class="ticks small">'+TUTOR.tags.slice(0,3).map(function(t){return '<li>'+t+'</li>';}).join("")+'</ul><div style="display:flex;gap:10px;flex-wrap:wrap"><a class="btn" id="tutor-more" href="#tutor">Get to know me</a><a class="btn line" href="#enrol">Learn with me</a></div></div></div></section>'+
    '<section class="band" id="home-what"><div class="in"><h2>Personal learning, with a tutor</h2><div class="feat">'+feats.map(function(f,i){return '<div class="fcard tilt"><span class="n">'+(i+1)+'</span><h3>'+f[0]+'</h3><p>'+f[1]+'</p></div>';}).join("")+'</div></div></section>'+
    '<section class="band bgband" id="home-who"><div class="in"><h2>Who it is for</h2><div class="feat four">'+who.map(function(f,i){return '<div class="card wcard tilt"><img class="wimg" src="'+phu(PH.who[i],640)+'" alt="" loading="lazy" width="320" height="240"><h3>'+f[0]+'</h3><p>'+f[1]+'</p></div>';}).join("")+'</div></div></section>'+
@@ -1545,14 +1563,14 @@ function vCourseInfo(id){
    '<div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap">'+ico(c).replace('class="ico"','class="ico xl"')+'<div style="flex:1;min-width:200px"><span class="eyebrow">'+g[1]+'</span><h1 style="font-size:clamp(28px,3.8vw,42px)">'+esc(c.name)+'</h1></div></div>'+
    '<p style="max-width:52ch;font-size:17px">'+n.tag+'</p>'+
    '<div class="meta" style="display:flex;gap:8px;flex-wrap:wrap">'+[n.level,lenTxt(c),schedTxt(c),"Live online","Certificate"].map(function(t){return '<span class="pill" style="background:var(--surface)">'+t+'</span>';}).join("")+'</div>'+
-   '<div class="heroact">'+(c.wait?'':'<div class="heroprice"><span>Course fee</span><b>'+naira(c.fee)+'</b></div>')+joinBtn(c,"btn big","Enroll in this course")+'</div></div>'+
+   '<div class="heroact">'+(c.wait?'<div class="heroprice"><span>Enrollment</span><b>Opening soon</b></div>':'<div class="heroprice"><span>Course fee</span><b>'+naira(c.fee)+'</b></div>')+joinBtn(c,"btn big","Enroll in this course")+'</div></div>'+
    (DEMO[c.id]?'<figure class="demo"><div class="dbar"><i></i><i></i><i></i><span>'+DEMO[c.id][0]+'</span><b>Live demo</b><button type="button" class="vbtn" id="voice-btn" data-act="voice" data-id="'+c.id+'" aria-pressed="false"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M2 6h2.5L8 3v10L4.5 10H2z" fill="currentColor"/><path class="w1" d="M10.5 5.5a3.5 3.5 0 010 5M12.5 3.5a6.3 6.3 0 010 9" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><path class="x1" d="M10.5 6l4 4M14.5 6l-4 4" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg><span>Unmute</span></button></div><div class="dstage"><canvas id="demo" data-act="voice" data-id="'+c.id+'" role="img" aria-label="Animated demo of the kind of work done in '+esc(c.name)+'"></canvas><button type="button" class="vcall" id="voice-call" data-act="voice" data-id="'+c.id+'"><svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path d="M2 6h2.5L8 3v10L4.5 10H2z" fill="currentColor"/><path d="M10.5 5.5a3.5 3.5 0 010 5M12.5 3.5a6.3 6.3 0 010 9" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>Tap to hear this explained</button></div><figcaption><span class="wave" id="demo-wave" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span id="demo-cap" aria-live="polite">Sound is off. Tap the demo to hear it explained.</span></figcaption></figure>':'')+
    '</div></div></section>'+
    '<section class="band"><div class="in cgrid"><div class="col" style="gap:28px">'+
    '<div><h2 style="margin-bottom:12px">What you will learn</h2><ul class="ticks">'+n.learn.map(function(x){return '<li>'+x+'</li>';}).join("")+'</ul></div>'+
    '<div><h2 style="margin-bottom:12px">Course outline</h2><div class="rows">'+n.mods.map(function(m,i){return '<details class="mod"'+(i===0?" open":"")+'><summary><span class="n">'+(i+1)+'</span><span><b>'+m[0]+'</b><span class="note" style="display:block">'+(m[2]||"Month "+(i+1))+'</span></span></summary><ul>'+m[1].map(function(t){return '<li>'+t+'</li>';}).join("")+'</ul></details>';}).join("")+'</div></div>'+
    '<div class="card" style="background:var(--tint);border:0"><h3 style="margin-bottom:6px">Final project</h3><p>'+n.project+'</p></div></div>'+
-   (c.wait?'<aside class="card side"><div><span class="note">Enrollment</span><div class="big" style="font-size:22px">Not open yet</div><p class="note" style="margin-top:6px">Join the waitlist and we will tell you when this course opens.</p></div>':'<aside class="card side"><div class="feebox"><span class="feelab">Course fee</span><div class="feeamt">'+naira(c.fee)+'</div><span class="feenote">One payment for the full '+lenTxt(c)+'. Pay by card, bank transfer or USSD.</span></div>')+
+   (c.wait?'<aside class="card side"><div class="feebox"><span class="feelab">Enrollment</span><div class="feeamt" style="font-size:30px">Opening soon</div><span class="feenote">Join the waitlist and we will email you first when this course opens. Nothing to pay now.</span></div>':'<aside class="card side"><div class="feebox"><span class="feelab">Course fee</span><div class="feeamt">'+naira(c.fee)+'</div><span class="feenote">One payment for the full '+lenTxt(c)+'. Pay by card, bank transfer or USSD.</span></div>')+
    '<dl><dt>Length</dt><dd>'+lenTxt(c)+'</dd><dt>Classes</dt><dd>'+schedTxt(c)+', live online</dd><dt>'+(c.wait?'Starts':'Next cohort')+'</dt><dd>'+(c.wait?'To be announced':COHORT)+'</dd><dt>Level</dt><dd>'+n.level+'</dd><dt>What you need</dt><dd>'+n.pre+'</dd></dl>'+
    '<div><span class="note">Tools you will use</span><div class="meta" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">'+n.tools.map(function(t){return '<span class="pill">'+t+'</span>';}).join("")+'</div></div>'+
    (c.wait?'<button class="btn big" id="enrol-course" data-act="wait-for" data-id="'+c.id+'">Join the waitlist</button>':'<button class="btn big" id="enrol-course" data-act="enrol-for" data-id="'+c.id+'">Enroll in this course</button>')+'</aside></div></section>';
