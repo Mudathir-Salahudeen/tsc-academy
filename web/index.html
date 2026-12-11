@@ -13,8 +13,8 @@
 <style>
 /* Layout idea: white cards on a pale lilac field, top nav, main column plus a right rail. */
 :root{
-  --bg:#F2EFFA; --surface:#FFFFFF; --ink:#1E1A2E; --muted:#6C6785; --line:#E6E1F3;
-  --primary:#7A5CD1; --primary-ink:#FFFFFF; --tint:#ECE6FB; --sun:#F4B740;
+  --bg:#F6F6F8; --surface:#FFFFFF; --ink:#1B1924; --muted:#65636F; --line:#E6E5EB;
+  --primary:#7A5CD1; --primary-ink:#FFFFFF; --tint:#EFEEF3; --sun:#F4B740;
   --good:#1C9A68; --warn:#B97A0C; --bad:#CF4658;
   --display:"Plus Jakarta Sans","Segoe UI",system-ui,sans-serif;
   --body:"Figtree","Segoe UI",system-ui,sans-serif;
@@ -22,14 +22,14 @@
 }
 @media (prefers-color-scheme:dark){
   :root:not([data-theme="light"]){
-    --bg:#13111C; --surface:#1D1A2A; --ink:#EEEAF9; --muted:#A49EBC; --line:#2F2A42;
-    --primary:#9F87EC; --primary-ink:#15121F; --tint:#2A2445; --sun:#F4B740;
+    --bg:#121117; --surface:#1B1A21; --ink:#EDECF2; --muted:#A3A1AE; --line:#2C2A34;
+    --primary:#9F87EC; --primary-ink:#15121F; --tint:#26242E; --sun:#F4B740;
     --good:#4CC794; --warn:#E3A93B; --bad:#F07A89; color-scheme:dark;
   }
 }
 :root[data-theme="dark"]{
-  --bg:#13111C; --surface:#1D1A2A; --ink:#EEEAF9; --muted:#A49EBC; --line:#2F2A42;
-  --primary:#9F87EC; --primary-ink:#15121F; --tint:#2A2445; --sun:#F4B740;
+  --bg:#121117; --surface:#1B1A21; --ink:#EDECF2; --muted:#A3A1AE; --line:#2C2A34;
+  --primary:#9F87EC; --primary-ink:#15121F; --tint:#26242E; --sun:#F4B740;
   --good:#4CC794; --warn:#E3A93B; --bad:#F07A89; color-scheme:dark;
 }
 *{box-sizing:border-box}
@@ -217,7 +217,7 @@ main.home{padding:0;gap:0}
 .htabs button{border:0;background:none;padding:8px 0 10px;font-weight:600;font-size:15px;color:var(--muted);cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px;white-space:nowrap}
 .htabs button:hover{color:var(--ink)}
 .htabs button.on{color:var(--ink);border-bottom-color:var(--primary)}
-.crow{display:grid;grid-template-columns:44px minmax(0,1fr) 190px 110px 40px;gap:18px;align-items:center;padding:18px 12px 18px 0;border-bottom:1px solid var(--line);text-decoration:none;color:inherit;position:relative;transition:background .2s,padding .2s}
+.crow{display:grid;grid-template-columns:64px minmax(0,1fr) 190px 110px 40px;gap:18px;align-items:center;padding:18px 12px 18px 0;border-bottom:1px solid var(--line);text-decoration:none;color:inherit;position:relative;transition:background .2s,padding .2s}
 .crow::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--c);transform:scaleY(0);transition:transform .2s}
 .crow:hover,.crow:focus-visible{background:color-mix(in srgb,var(--c) 7%,transparent);padding-left:16px}
 .crow:hover::before,.crow:focus-visible::before{transform:scaleY(1)}
@@ -346,7 +346,7 @@ main.home{padding:0;gap:0}
 .btn:disabled{opacity:.45;cursor:not-allowed}
 .demo{background:color-mix(in srgb,var(--sun) 18%,transparent);border-left:3px solid var(--sun);padding:8px 12px;border-radius:6px;color:var(--ink)}
 .lwrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);max-width:940px;margin:24px auto;width:100%;border-radius:22px;overflow:hidden;border:1px solid var(--line);background:var(--surface);box-shadow:0 30px 60px -40px rgba(40,20,90,.5)}
-.lside{background:linear-gradient(160deg,#7A5CD1,#4B2F9E);color:#fff;padding:40px 34px;display:flex;flex-direction:column;gap:14px;justify-content:center}
+.lside{background:linear-gradient(160deg,rgba(16,14,24,.55),rgba(16,14,24,.9)),var(--lph) center/cover,#1B1924;color:#fff;padding:40px 34px;display:flex;flex-direction:column;gap:14px;justify-content:center}
 .lside h1{font-size:32px;color:#fff}.lside p{opacity:.9}
 .lpoints{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:12px}
 .lpoints li{position:relative;padding-left:32px}
@@ -473,7 +473,7 @@ form.f .cbox label,.cbox label{flex-direction:row;align-items:center;font-size:1
 }
 @media (prefers-reduced-motion:reduce){.rv{opacity:1;transform:none}.band.glow::before{animation:none}}
 .band.glow{position:relative;overflow:hidden}
-.band.glow::before{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(420px circle at var(--mx,72%) var(--my,35%),color-mix(in srgb,var(--primary) 26%,transparent),transparent 70%)}
+.band.glow::before{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(420px circle at var(--mx,72%) var(--my,35%),color-mix(in srgb,var(--sun) 12%,transparent),transparent 70%)}
 .cta.glow::before{background:radial-gradient(380px circle at var(--mx,80%) var(--my,50%),rgba(255,255,255,.22),transparent 70%)}
 .band.glow>.in{position:relative}
 .stage{position:relative;width:370px;max-width:100%;flex:none;display:flex;flex-direction:column;gap:10px}
@@ -694,6 +694,51 @@ details.fcol h3{color:var(--ink);font-size:14px;margin:0}
   main.home .ccard>p,main.home .ccard>.meta,main.home .ccard>div:last-child{grid-column:1/-1}
   main.home .ccard>.ticks{display:none}
   main.home .ccard>div:last-child{margin-top:2px!important}
+}
+/* ---------- photos ---------- */
+:root{--lph:url('https://images.unsplash.com/photo-1531482615713-2afd69097998?auto=format&fit=crop&w=1000&q=70')}
+.ph{position:relative;isolation:isolate;background-color:#15131c;background-position:center;background-size:cover;background-repeat:no-repeat;color:#fff}
+.ph::after{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;background:linear-gradient(90deg,rgba(14,12,22,.9) 0%,rgba(14,12,22,.74) 48%,rgba(14,12,22,.38) 100%)}
+.ph h1,.ph h2,.ph h3,.ph p,.ph b{color:#fff}
+.ph .note,.ph .chips{color:rgba(255,255,255,.82)}
+.ph .eyebrow{color:var(--sun)}
+.ph .flink{color:#fff}
+.ph .pill{background:rgba(255,255,255,.14)!important;color:#fff;border:1px solid rgba(255,255,255,.28)}
+.ph .btn.line{background:transparent;color:#fff;border-color:rgba(255,255,255,.55)}
+.ph .chips span::before{background:var(--sun)}
+.band.ph{padding-top:64px;padding-bottom:64px}
+.band.ph.slim{padding-top:56px;padding-bottom:48px}
+.ph .in>.txt,.ph .phtxt{display:flex;flex-direction:column;gap:12px;align-items:flex-start}
+.ph h1.big{font-size:clamp(30px,4.4vw,48px);max-width:18ch}
+.ph p.lead{font-size:17px;max-width:56ch}
+.catbar{background:var(--surface);border-bottom:1px solid var(--line);padding-top:20px!important;padding-bottom:20px!important}
+.catbar .in{flex-direction:row;flex-wrap:wrap;align-items:end;gap:16px 24px}
+.sbanner{border-radius:20px;min-height:230px;padding:30px 32px;display:flex;flex-direction:column;justify-content:flex-end;gap:8px}
+.sbanner h2{font-size:clamp(24px,3vw,34px);font-weight:800}
+.sbanner p{max-width:52ch;font-size:16px}
+.sbanner .pill{align-self:flex-start;margin-top:4px}
+.ccard{overflow:hidden}
+.ccard .cimg{display:block;margin:-16px -16px 4px;width:calc(100% + 32px);aspect-ratio:16/9;object-fit:cover;background:var(--tint)}
+.wcard{overflow:hidden}
+.wcard .wimg{display:block;margin:-20px -20px 6px;width:calc(100% + 40px);aspect-ratio:4/3;object-fit:cover;background:var(--tint)}
+.cthumb{width:64px;height:64px;border-radius:12px;background:var(--tint) center/cover no-repeat;font-size:0}
+.cta{background:linear-gradient(90deg,rgba(14,12,22,.92),rgba(14,12,22,.62)),url('https://images.unsplash.com/photo-1528901166007-3784c7dd3653?auto=format&fit=crop&w=1800&q=70') center/cover,#15131c;color:#fff}
+.cta h2,.cta p{color:#fff}
+.cta .btn.inv{background:#fff;color:#1B1924}
+.cta.glow::before{background:none}
+.hero.ph{min-height:170px;padding:28px;border-radius:var(--r);align-items:flex-end}
+.hero.ph .txt{gap:10px}
+.cphead{border-radius:var(--r);padding:28px;margin-bottom:4px;display:flex;flex-direction:column;gap:6px}
+@media (max-width:760px){
+  .ph::after{background:linear-gradient(180deg,rgba(14,12,22,.72),rgba(14,12,22,.9))}
+  .band.ph{padding-top:40px;padding-bottom:40px}
+  .sbanner{min-height:180px;padding:22px}
+  main.home .ph .btn.line{background:transparent;color:#fff;border-color:rgba(255,255,255,.55)}
+  main.home .cta{background:linear-gradient(180deg,rgba(14,12,22,.8),rgba(14,12,22,.92)),url('https://images.unsplash.com/photo-1528901166007-3784c7dd3653?auto=format&fit=crop&w=900&q=70') center/cover,#15131c;color:#fff}
+  main.home .cta .btn.inv{background:#fff;color:#1B1924}
+  main.home .ccard>.cimg{grid-column:1/-1;margin:-14px -14px 2px;width:calc(100% + 28px);aspect-ratio:16/7}
+  main.home .ccard>h3{grid-column:1/-1}
+  .catbar .in{flex-direction:column;align-items:stretch}
 }
 .rstats{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
 .rstat{display:flex;flex-direction:column;gap:2px}
@@ -1242,12 +1287,12 @@ function vHome(){
     ["Do the work","Submit assignments on the portal and get marks and feedback."],
     ["Get certified","Pass your assessments and download your certificate."]];
   var fees=openCourses().map(function(c){return c.fee;}),lo=Math.min.apply(null,fees),hi=Math.max.apply(null,fees);
-  return '<section class="band tintband glow"><div class="in lhero"><div class="txt"><span class="pill" style="background:var(--surface)">'+(COHORT_LINE||"Next cohort starts "+COHORT)+'</span><h1>Learn data, AI, software and design with a tutor beside you</h1>'+
+  return '<section class="band ph" id="home-hero" style="'+pbg(phu(PH.hero,1800))+'"><div class="in lhero"><div class="txt"><span class="pill" style="background:var(--surface)">'+(COHORT_LINE||"Next cohort starts "+COHORT)+'</span><h1>Learn data, AI, software and design with a tutor beside you</h1>'+
    '<p>Learning here is personal. Your tutor teaches you live online, follows your progress and gives you feedback on your own work. For students, workers, and postgraduate and PhD researchers.</p>'+
    '<div style="display:flex;gap:10px;flex-wrap:wrap"><a class="btn big" id="enrol-hero" href="#enrol">Join the '+COHORT.split(" ")[0]+' cohort</a><a class="btn line big" id="tutor-more" href="#tutor">Get to know me</a></div>'+
    '<div class="chips"><span>Live with your tutor</span><span>Projects and a certificate</span><span>From '+naira(lo)+'</span></div></div><div class="vwrap" id="home-tutor"><video id="welcome-video" controls playsinline preload="metadata" poster="welcome-poster.jpg" src="welcome.mp4" aria-label="Video from your tutor, '+esc(S.teacher.name)+'"></video><button type="button" class="vplay" id="welcome-play" data-act="play-welcome" aria-label="Play the video from your tutor"><svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg></button></div></div></section>'+
    '<section class="band" id="home-what"><div class="in"><h2>Personal learning, with a tutor</h2><div class="feat">'+feats.map(function(f,i){return '<div class="fcard tilt"><span class="n">'+(i+1)+'</span><h3>'+f[0]+'</h3><p>'+f[1]+'</p></div>';}).join("")+'</div></div></section>'+
-   '<section class="band bgband" id="home-who"><div class="in"><h2>Who it is for</h2><div class="feat four">'+who.map(function(f,i){return '<div class="card wcard tilt"><span class="ico" style="background:'+f[2]+'">'+WHOICO[i]+'</span><h3>'+f[0]+'</h3><p>'+f[1]+'</p></div>';}).join("")+'</div></div></section>'+
+   '<section class="band bgband" id="home-who"><div class="in"><h2>Who it is for</h2><div class="feat four">'+who.map(function(f,i){return '<div class="card wcard tilt"><img class="wimg" src="'+phu(PH.who[i],640)+'" alt="" loading="lazy" width="320" height="240"><h3>'+f[0]+'</h3><p>'+f[1]+'</p></div>';}).join("")+'</div></div></section>'+
    '<section class="band" id="home-courses"><div class="in"><div class="head"><div><h2>Courses</h2><p class="note" style="font-size:15px">A few of our courses. Pick a school to see more.</p></div></div>'+explorer()+'</div></section>'+
    '<section class="band bgband" id="home-how"><div class="in"><h2>How it works</h2><ol class="steps">'+steps.map(function(x,i){return '<li class="card tilt"><span class="n">'+(i+1)+'</span><h3>'+x[0]+'</h3><p class="note" style="font-size:14px">'+x[1]+'</p></li>';}).join("")+'</ol></div></section>'+
    '<section class="band" id="home-products"><div class="in"><div><h2>Products we have built</h2><p class="note" style="font-size:15px">We build software as well as teaching it.</p></div><div class="clist" style="border-top:1px solid var(--line)">'+
@@ -1305,6 +1350,14 @@ function vTutor(){
    '<section class="band cta glow"><div class="in"><div><h2>Learn with '+esc(S.teacher.name.split(" ")[0])+'</h2><p>Live online classes with projects and a certificate.</p></div><a class="btn big inv" href="#enrol">Enroll now</a></div></section>';
 }
 
+var PH={hero:"1531482615713-2afd69097998",catalog:"1655720348590-c739c860beed",dash:"1655720348590-c739c860beed",
+ data:"1716654718430-c7f54c3125c8",cloud:"1744868562210-fffb7fa882d9",research:"1622295023876-0cdf583c41f6",software:"1730130054404-c2bd8e7038c2",design:"1581291518857-4e27b48ff24e",kids:"1523396140703-e5bdad4e5dea",
+ da:"1573164713712-03790a178651",dv:"1573496528298-f0e9d3c7ce55",ds:"1675250719891-37d4747c9e3d",ml:"1620829813573-7c9e1877706f",de:"1549086802-bb458f399f05",aml:"1614508569207-3295ac89d75f",
+ air:"1573496005723-dcfdb52da3f0",dev:"1531498860502-7c67cf02f657",ux:"1634245482486-01004231a957",
+ who:["1655720348616-184ae7fad7e3","1664575603992-0f17b771dd91","1716654716572-9f31d7f0f897","1622295023876-0cdf583c41f6"]};
+function phu(id,w){return "https://images.unsplash.com/photo-"+id+"?auto=format&fit=crop&w="+(w||1200)+"&q=70";}
+function cph(c,w){var id=c&&(PH[c.id]||PH[info(c).g])||PH.hero;return phu(id,w);}
+function pbg(u){return "background-image:url('"+u+"')";}
 var GROUPS=[["data","Data and AI","Work with data, from spreadsheets to models that learn from it."],
   ["cloud","Cloud and Azure","Build data and AI systems on Microsoft's cloud."],
   ["research","Research","AI skills for MSc and PhD students."],
@@ -1384,7 +1437,7 @@ var INFO={
 };
 function info(c){return INFO[c.id]||c.meta||{g:"data",level:"Beginner",tag:"",learn:[],mods:[],tools:[],project:"",pre:""};}
 function catCard(c){var n=info(c);
-  return '<article class="card ccard tilt" data-search="'+esc((c.name+" "+n.tag+" "+n.tools.join(" ")+" "+n.level+" "+n.learn.join(" ")).toLowerCase())+'">'+ico(c)+'<h3 style="font-size:18px">'+esc(c.name)+'</h3><p class="note" style="font-size:14px">'+n.tag+'</p>'+
+  return '<article class="card ccard tilt" data-search="'+esc((c.name+" "+n.tag+" "+n.tools.join(" ")+" "+n.level+" "+n.learn.join(" ")).toLowerCase())+'"><img class="cimg" src="'+cph(c,720)+'" alt="" loading="lazy" width="360" height="203"><h3 style="font-size:18px">'+esc(c.name)+'</h3><p class="note" style="font-size:14px">'+n.tag+'</p>'+
    '<div class="meta"><span class="pill">'+n.level+'</span><span class="pill">'+lenTxt(c)+'</span><span class="pill'+(c.wait?' warn':'')+'">'+feeTxt(c)+'</span></div>'+
    '<ul class="ticks small">'+n.learn.slice(0,3).map(function(x){return '<li>'+x+'</li>';}).join("")+'</ul>'+
    '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:auto"><a class="btn small" href="#course-'+c.id+'">View course</a>'+joinBtn(c,"btn ghost small","Enroll")+'</div></article>';}
@@ -1403,7 +1456,7 @@ function explorer(){
   var f=ui.hcat||"all",list=f==="all"?FEATURED.map(course).filter(Boolean):exList().slice(0,6);
   return '<div class="hcourses"><div class="htabs" role="group" aria-label="Schools">'+[["all","Featured"]].concat(GROUPS).map(function(g){return '<button type="button" class="'+(f===g[0]?"on":"")+'" data-act="hcat" data-id="'+g[0]+'">'+g[1]+'</button>';}).join("")+'</div>'+
    '<div class="clist">'+list.map(function(c,k){var n=info(c),g=GROUPS.filter(function(x){return x[0]===n.g;})[0];
-     return '<a class="crow" href="#course-'+c.id+'" style="--c:'+c.color+'"><span class="cnum">'+(k<9?"0":"")+(k+1)+'</span>'+
+     return '<a class="crow" href="#course-'+c.id+'" style="--c:'+c.color+'"><span class="cnum cthumb" style="'+pbg(cph(c,200))+'">'+(k<9?"0":"")+(k+1)+'</span>'+
       '<span class="cmain"><span class="cname">'+esc(c.name)+'</span><span class="ctag">'+n.tag+'</span></span>'+
       '<span class="cmeta"><span>'+g[1]+'</span><span>'+n.level+', '+lenTxt(c)+'</span></span>'+
       '<span class="cfee">'+feeTxt(c)+'</span><span class="cgo" aria-hidden="true">&rarr;</span></a>';}).join("")+'</div>'+
@@ -1428,11 +1481,11 @@ document.addEventListener("input",function(e){if(e.target.dataset&&e.target.data
 });
 function vCatalog(){
   var f=ui.cat||"all";
-  return '<section class="band tintband glow"><div class="in lhero"><div class="txt"><h1 style="font-size:clamp(28px,4vw,38px)">Courses</h1><p style="max-width:60ch;font-size:17px">'+S.courses.length+' programmes in '+GROUPS.length+' schools. Every course runs live online and ends with a project and a certificate.</p>'+
-   '<div class="seg" style="align-self:flex-start;flex-wrap:wrap;background:var(--surface)">'+[["all","All courses"]].concat(GROUPS).map(function(g){return '<button type="button" class="'+(f===g[0]?"on":"")+'" data-act="cat" data-id="'+g[0]+'">'+g[1]+'</button>';}).join("")+'</div><label class="fld" style="max-width:420px;width:100%">Search courses<input type="text" id="cat-search" placeholder="Try Python, Figma or beginner"></label></div>'+heroStage()+'</div></section>'+
+  return '<section class="band ph" style="'+pbg(phu(PH.catalog,1800))+'"><div class="in"><div class="phtxt"><span class="eyebrow">The Software Chasers Academy</span><h1 class="big">Courses</h1><p class="lead">'+S.courses.length+' programmes in '+GROUPS.length+' schools. Every course runs live online and ends with a project and a certificate.</p><div style="display:flex;gap:8px;flex-wrap:wrap"><span class="pill">'+S.courses.length+' programmes</span><span class="pill">Live online</span><span class="pill">Certificate</span></div></div></div></section>'+
+   '<section class="band catbar"><div class="in"><div class="seg" style="align-self:flex-start;flex-wrap:wrap;background:var(--bg)">'+[["all","All courses"]].concat(GROUPS).map(function(g){return '<button type="button" class="'+(f===g[0]?"on":"")+'" data-act="cat" data-id="'+g[0]+'">'+g[1]+'</button>';}).join("")+'</div><label class="fld" style="max-width:420px;width:100%">Search courses<input type="text" id="cat-search" placeholder="Try Python, Figma or beginner"></label></div></section>'+
    '<section class="band" id="cat-none" hidden><div class="in"><p class="note" style="font-size:16px">No course matches that search. Try another word.</p></div></section>'+
-   GROUPS.filter(function(g){return f==="all"||f===g[0];}).map(function(g,i){var list=S.courses.filter(function(c){return info(c).g===g[0];});
-     return '<section class="band catsec'+(i%2?" bgband":"")+'"><div class="in"><div><h2>'+g[1]+'</h2><p class="note" style="font-size:15px">'+g[2]+' '+list.length+' course'+(list.length===1?"":"s")+'.</p></div><div class="cards wide">'+list.map(catCard).join("")+'</div></div></section>';}).join("")+
+   GROUPS.filter(function(g){return f==="all"||f===g[0];}).map(function(g,i){var list=S.courses.filter(function(c){return info(c).g===g[0];}),no=GROUPS.indexOf(g)+1;
+     return '<section class="band catsec"><div class="in"><div class="sbanner ph" style="'+pbg(phu(PH[g[0]]||PH.hero,1600))+'"><span class="eyebrow">School '+(no<10?"0":"")+no+'</span><h2>'+g[1]+'</h2><p>'+g[2]+'</p><span class="pill">'+list.length+' programme'+(list.length===1?"":"s")+'</span></div><div class="cards wide">'+list.map(catCard).join("")+'</div></div></section>';}).join("")+
    '<section class="band cta glow"><div class="in"><div><h2>Not sure which course fits?</h2><p>Start with a Beginner course. None of them needs coding experience.</p></div><a class="btn big inv" href="#enrol">Enroll now</a></div></section>';
 }
 function vWaitlist(id){
@@ -1445,7 +1498,7 @@ function vWaitlist(id){
     f("phone","Phone number (WhatsApp)","text","0803 000 0000",' autocomplete="tel" inputmode="tel"')+
     '<label class="fld">Anything we should know? (optional)<textarea id="wl-note" name="note" rows="3" placeholder="For example, the days that suit you">'+esc(w.note||"")+'</textarea></label>'+
     '<button class="btn big" id="wl-submit" style="width:100%"'+(w.busy?" disabled":"")+'>'+(w.busy?"Saving…":"Join the waitlist")+'</button></form>';
-  return '<section class="band"><div class="in"><a class="flink" href="#course-'+c.id+'" style="font-weight:600">&larr; '+esc(c.name)+'</a><div class="lwrap" style="margin-top:14px"><div class="lside"><span class="eyebrow" style="color:#fff;opacity:.85">Waitlist</span><h1>'+esc(c.name)+'</h1><p>'+info(c).tag+'</p></div><div class="lform">'+body+'</div></div></div></section>';}
+  return '<section class="band"><div class="in"><a class="flink" href="#course-'+c.id+'" style="font-weight:600">&larr; '+esc(c.name)+'</a><div class="lwrap" style="margin-top:14px"><div class="lside" style="--lph:url(\''+cph(c,1000)+'\')"><span class="eyebrow" style="color:var(--sun)">Waitlist</span><h1>'+esc(c.name)+'</h1><p>'+info(c).tag+'</p></div><div class="lform">'+body+'</div></div></div></section>';}
 function wlCheck(f){var w=ui.wl,er={},v=function(n){return f.elements[n]?String(f.elements[n].value).trim():"";};
   w.name=v("name");w.email=v("email");w.phone=v("phone");w.note=v("note");
   if(w.name.split(/\s+/).length<2)er.name="Enter your first and last name.";
@@ -1454,8 +1507,8 @@ function wlCheck(f){var w=ui.wl,er={},v=function(n){return f.elements[n]?String(
   w.err=er;return !Object.keys(er).length;}
 function vCourseInfo(id){
   var c=course(id),n=info(c),g=GROUPS.filter(function(x){return x[0]===n.g;})[0];
-  return '<section class="band tintband"><div class="in"><a class="flink" href="#catalog" style="font-weight:600">&larr; All courses</a><div class="chero"><div class="col" style="gap:14px">'+
-   '<div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap">'+ico(c).replace('class="ico"','class="ico xl"')+'<div style="flex:1;min-width:200px"><span class="note" style="font-weight:600">'+g[1]+'</span><h1 style="font-size:clamp(26px,3.4vw,38px)">'+esc(c.name)+'</h1></div></div>'+
+  return '<section class="band ph" style="'+pbg(cph(c,1800))+'"><div class="in"><a class="flink" href="#catalog" style="font-weight:600">&larr; All courses</a><div class="chero"><div class="col" style="gap:14px">'+
+   '<div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap">'+ico(c).replace('class="ico"','class="ico xl"')+'<div style="flex:1;min-width:200px"><span class="eyebrow">'+g[1]+'</span><h1 style="font-size:clamp(28px,3.8vw,42px)">'+esc(c.name)+'</h1></div></div>'+
    '<p style="max-width:52ch;font-size:17px">'+n.tag+'</p>'+
    '<div class="meta" style="display:flex;gap:8px;flex-wrap:wrap">'+[n.level,lenTxt(c),schedTxt(c),"Live online","Certificate"].map(function(t){return '<span class="pill" style="background:var(--surface)">'+t+'</span>';}).join("")+'</div>'+
    '<div>'+joinBtn(c,"btn big","Enroll in this course")+'</div></div>'+
@@ -1833,7 +1886,7 @@ function render(){
    '<details class="fcol" open><summary><h3>Courses</h3></summary><div class="fl">'+S.courses.map(function(c){return '<a class="flink" href="#course-'+c.id+'">'+esc(c.name)+'</a>';}).join("")+'</div></details>'+
    '<div class="fgroup"><details class="fcol" open><summary><h3>Products</h3></summary><div class="fl">'+PRODUCTS.map(function(p){return '<a class="flink" href="#products">'+p.name+'</a>';}).join("")+'</div></details><details class="fcol" open><summary><h3>Get started</h3></summary><div class="fl"><a class="flink" href="#enrol">Enroll</a><a class="flink" href="#login">Student login</a><a class="flink" href="#tutor">About the tutor</a></div></details></div>'+
    '<details class="fcol" open><summary><h3>Contact</h3></summary><div class="fl"><span class="fmuted">Kaduna State, Nigeria</span><span class="fmuted">Phone and email coming soon</span></div></details></div>'+
-   '<div class="fbar"><span>&copy; 2026 The Software Chasers Academy.'+(WANT_LIVE?'':' Prototype with example data.')+'</span><span style="display:flex;gap:18px;flex-wrap:wrap"><a class="flink" id="staff-link" href="#staff-login" style="font-size:13px">Staff login</a>'+reset+'</span></div>';
+   '<div class="fbar"><span>&copy; 2026 The Software Chasers Academy.'+(WANT_LIVE?'':' Prototype with example data.')+' Photos from <a class="flink" href="https://unsplash.com" target="_blank" rel="noopener" style="font-size:13px">Unsplash</a>.</span><span style="display:flex;gap:18px;flex-wrap:wrap"><a class="flink" id="staff-link" href="#staff-login" style="font-size:13px">Staff login</a>'+reset+'</span></div>';
   var dark=isDark();
   $("actions").innerHTML='<button type="button" class="tswitch" id="theme-toggle" data-act="theme" role="switch" aria-checked="'+(dark?"true":"false")+'" aria-label="Dark mode" title="'+(dark?"Switch to light mode":"Switch to dark mode")+'"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="3" fill="currentColor"/><path d="M8 1.5v1.6M8 12.9v1.6M1.5 8h1.6M12.9 8h1.6M3.4 3.4l1.1 1.1M11.5 11.5l1.1 1.1M12.6 3.4l-1.1 1.1M4.5 11.5l-1.1 1.1" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13.5 9.8A5.8 5.8 0 016.2 2.5a5.8 5.8 0 107.3 7.3z" fill="currentColor"/></svg><span class="knob"></span></button>'+
     (S.auth?'<span class="pill">'+(S.role==="teacher"?(isSuper()?"Super admin":"Admin"):"Student")+'</span><button class="btn ghost small" id="logout" data-act="logout">Log out</button>'
@@ -2173,12 +2226,12 @@ async function rCheck(ref,btn){
 
 /* ---------- student pages ---------- */
 function rCourseCard(x){var c=course(x.course_id)||{id:x.course_id,name:cname(x.course_id),color:"#7A5CD1",months:""};
-  return '<article class="card ccard">'+ico(c)+'<h3 style="font-size:18px">'+esc(c.name)+'</h3><p class="note">'+esc(cohortName(x.cohort_id))+' class'+(c.months?' · '+esc(lenTxt(c)):'')+' · '+esc(schedTxt(c))+'</p>'+
+  return '<article class="card ccard"><img class="cimg" src="'+cph(c,720)+'" alt="" loading="lazy" width="360" height="203"><h3 style="font-size:18px">'+esc(c.name)+'</h3><p class="note">'+esc(cohortName(x.cohort_id))+' class'+(c.months?' · '+esc(lenTxt(c)):'')+' · '+esc(schedTxt(c))+'</p>'+
     '<div style="margin-top:auto;display:flex;gap:8px;flex-wrap:wrap"><a class="btn small" href="#learn-'+esc(c.id)+'">Open your classes</a>'+(course(x.course_id)?'<a class="btn small line" href="#course-'+esc(c.id)+'">Course outline</a>':'')+'</div></article>';}
 function rDashboard(){
   var p=LV.profile||{},first=(p.full_name||"").trim().split(/\s+/)[0]||"there";
   var act=LV.enrollments.filter(function(x){return x.status==="active";}),pend=LV.payments.filter(function(x){return x.status==="pending";});
-  var h='<section class="hero"><div class="txt"><h1>Welcome, '+esc(first)+'</h1><p>'+(act.length?'You are enrolled for the '+esc(cohortName(act[0].cohort_id))+' cohort.':'You have not enrolled in a course yet.')+'</p>'+(act.length?'':'<a class="btn" href="#enrol">Choose a course</a>')+'</div></section>';
+  var h='<section class="hero ph" style="'+pbg(phu(PH.dash,1400))+'"><div class="txt"><span class="eyebrow">Student portal</span><h1>Welcome, '+esc(first)+'</h1><p>'+(act.length?'You are enrolled for the '+esc(cohortName(act[0].cohort_id))+' cohort.':'You have not enrolled in a course yet.')+'</p>'+(act.length?'':'<a class="btn" href="#enrol">Choose a course</a>')+'</div></section>';
   if(pend.length)h+='<section class="card"><h2>Payments not finished</h2><p class="note">If you sent a bank transfer, it can take a few minutes to clear. Press Check to ask Paystack again.</p><div class="rows">'+
     pend.map(function(x){return '<div class="row"><div class="grow"><b>'+esc(cname(x.course_id))+'</b><div class="sub">'+rMoney(x.amount_kobo)+' · started '+d(x.created_at)+'</div></div><button type="button" class="btn small" data-act="pay-check" data-id="'+esc(x.reference)+'">Check</button></div>';}).join("")+'</div></section>';
   act.forEach(function(x){var key="lessons:"+x.course_id+":"+x.cohort_id,ls=rNeed(key,function(){return rLoadLessons(x.course_id,x.cohort_id);}),c=course(x.course_id)||{id:x.course_id,name:cname(x.course_id)};
@@ -2459,7 +2512,7 @@ function rLearnCourse(cid){
   if(!cls)return '<div class="card"><h1>'+esc(c.name)+'</h1><p>You are not enrolled in this course.</p><a class="btn" href="#courses">Back to my courses</a></div>';
   var key="lessons:"+cid+":"+cls.cohort,ls=rNeed(key,function(){return rLoadLessons(cid,cls.cohort);});
   if(!ls)return rLoadingBox(esc(c.name))+rErr(key);
-  var h='<div class="head"><div><a class="flink" href="#'+(cls.student?"courses":"teach-content")+'">&larr; '+(cls.student?"My courses":"Content")+'</a><h1>'+esc(c.name)+'</h1><p class="note">'+esc(cohortName(cls.cohort))+' class'+(c.sched?' · '+esc(c.sched):'')+(cls.student?'':' · staff preview')+'</p></div></div>';
+  var h='<section class="cphead ph" style="'+pbg(cph(c,1400))+'"><a class="flink" href="#'+(cls.student?"courses":"teach-content")+'">&larr; '+(cls.student?"My courses":"Content")+'</a><h1>'+esc(c.name)+'</h1><p class="note">'+esc(cohortName(cls.cohort))+' class'+(c.sched?' · '+esc(c.sched):'')+(cls.student?'':' · staff preview')+'</p></section>';
   if(!ls.length)return h+'<div class="card"><p>The sessions for this class have not been added yet. Check back soon.</p></div>';
   var real=ls.filter(function(l){return l.num>0;}),done=real.filter(function(l){return l.is_open;}).length;
   h+='<div class="grid2"><section class="card"><h2>Next class</h2>'+rNextBox(c,ls)+'</section><section class="card"><h2>Progress</h2><p><b>'+done+' of '+real.length+'</b> sessions open</p><div class="meter"><i style="width:'+(real.length?Math.round(done*100/real.length):0)+'%"></i></div><p class="note" style="margin-top:8px">Your tutor opens each session for class. Answers appear when your tutor releases them.</p></section></div>';
