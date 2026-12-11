@@ -177,6 +177,9 @@ async def live_tests(browser):
         pass
     await page.wait_for_selector(".endone h2", timeout=8000)
     check("pay: 'Check again' confirms a payment that cleared later", "You are enrolled" in await text(page, ".endone h2"))
+    check("pay: the enrolled screen says it is opening the course", "Taking you to your course" in await text(page, ".endone"))
+    await page.wait_for_timeout(4600)
+    check("pay: the course opens by itself after payment", (await page.evaluate("location.hash")).startswith("#learn-"), await page.evaluate("location.hash"))
 
     # A declined payment
     await page.evaluate("window.__PAYSTACK_MODE='error'")

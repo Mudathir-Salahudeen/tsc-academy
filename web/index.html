@@ -2164,7 +2164,7 @@ async function rLoadUser(){
   S.auth=true;S.role=staff?"teacher":"student";S.student.name=LV.profile.full_name||LV.profile.email;
   if(!staff&&!LV.swept&&LV.payments.some(function(x){return x.status==="pending";})){LV.swept=true;rSweepMine();}
 }
-async function rSweepMine(){try{var d=await callFn("sweep-payments",{});if(d.paid){await rLoadUser();toast("Your payment is confirmed");render();}}catch(e){}}
+async function rSweepMine(){try{var d=await callFn("sweep-payments",{});if(d.paid){await rLoadUser();toast("Your payment is confirmed");var p=LV.payments.filter(function(x){return (d.references||[]).indexOf(x.reference)>=0;})[0];if(p&&location.hash.slice(1)==="dashboard")location.hash="learn-"+p.course_id;else render();}}catch(e){}}
 async function rSweepAll(btn){if(btn)btn.disabled=true;try{var d=await callFn("sweep-payments",{});toast(d.paid?d.paid+" payment"+(d.paid===1?"":"s")+" confirmed":"Checked "+(d.checked||0)+". No new payments.");}catch(e){toast(e.message);}if(btn)btn.disabled=false;rStale("pays");rStale("enrolls");render();}
 async function rLoadEnrolls(){return q(await sb.from("enrollments").select("id,user_id,course_id,cohort_id,status,created_at,payment_reference,profiles!enrollments_user_id_fkey(full_name,email,phone,learner_type,child_name)").order("created_at",{ascending:false}));}
 async function rLoadPays(){return q(await sb.from("payments").select("reference,user_id,email,course_id,cohort_id,amount_kobo,status,channel,created_at,paid_at,note,profiles!payments_user_id_fkey(full_name,phone)").order("created_at",{ascending:false}).limit(1000));}
@@ -2273,7 +2273,10 @@ function rEnDone(e,c){
     '<h2>You are enrolled</h2><p>We received your payment for <b>'+esc(c.name)+'</b>. Your place on the '+esc(COHORT)+' cohort is saved.</p>'+
     (e.ref?'<p class="note">Payment reference: <code>'+esc(e.ref)+'</code></p>':'')+
     '<div class="ennext"><h3>What happens next</h3><ol><li>Before the first class, you will get the class link and timetable.</li><li>Your lessons, assignments and assessments will appear in your portal when classes start.</li></ol></div>'+
-    '<div class="enav" style="justify-content:center"><a class="btn big" id="en-dash" href="#dashboard">Go to my dashboard</a></div></div>';}
+    '<p class="note" role="status" id="en-going">Taking you to your course…</p>'+
+    '<div class="enav" style="justify-content:center"><a class="btn line" id="en-dash" href="#dashboard">Go to my dashboard</a><a class="btn big" id="en-course" href="#learn-'+esc(c.id)+'">Open my course now</a></div></div>';}
+/* After a payment is confirmed, open the course by itself so the student is not left wondering where to go. */
+function rGoToCourse(cid,delay,e){setTimeout(function(){if(location.hash.slice(1)==="enrol"&&ui.en===e&&e.step===4&&e.course===cid)location.hash="learn-"+cid;},delay);}
 
 /* ---------- paying ---------- */
 var psLoad=null;
@@ -2297,7 +2300,7 @@ async function rPay(){
       onError:function(err){e.paying="";e.payErr=(err&&err.message)||"The payment window could not open. Please try again.";render();}});
   }catch(err){
     e.paying="";e.payErr=err.message||"We could not start the payment.";
-    if(err.info&&err.info.enrolled){try{await rLoadUser();}catch(x){}}
+    if(err.info&&err.info.enrolled){try{await rLoadUser();}catch(x){}if(err.info.paid_reference){e.paying="";e.payErr="";e.ref=err.info.paid_reference;e.step=4;render();window.scrollTo(0,0);rGoToCourse(c.id,4000,e);return;}}
     render();}}
 /* After the window closes, ask the server (which asks Paystack) until the payment shows as paid. */
 async function rConfirm(e,quiet){
@@ -2305,7 +2308,7 @@ async function rConfirm(e,quiet){
   var tries=quiet?3:24;
   for(var i=0;i<tries;i++){
     try{var d=await callFn("verify-payment",{reference:e.ref});
-      if(d.status==="paid"){try{await rLoadUser();}catch(x){}e.paying="";e.step=4;render();window.scrollTo(0,0);return;}
+      if(d.status==="paid"){try{await rLoadUser();}catch(x){}e.paying="";e.step=4;render();window.scrollTo(0,0);rGoToCourse(e.course,4000,e);return;}
       if(d.status==="failed"&&!quiet){e.paying="";e.payErr="The payment did not go through. No money was taken. Please try again.";render();return;}
       if(d.status==="review"){e.paying="";e.payErr="Your payment needs a quick check by the academy. We will contact you. Your reference is "+e.ref+".";render();return;}
     }catch(err){}
@@ -2316,7 +2319,7 @@ async function rConfirm(e,quiet){
 async function rCheck(ref,btn){
   if(!ref)return;if(btn)btn.disabled=true;
   try{var d=await callFn("verify-payment",{reference:ref});
-    if(d.status==="paid"){toast("Payment confirmed");try{await rLoadUser();}catch(x){}var e=ui.en;if(e&&e.ref===ref){e.paying="";e.step=4;}}
+    if(d.status==="paid"){toast("Payment confirmed");try{await rLoadUser();}catch(x){}var e=ui.en;if(e&&e.ref===ref){e.paying="";e.step=4;rGoToCourse(e.course,4000,e);}}
     else if(d.status==="failed")toast("Paystack says this payment did not go through");
     else if(d.status==="review")toast("This payment needs checking");
     else toast(d.error||"Not confirmed yet. Try again in a minute.");
