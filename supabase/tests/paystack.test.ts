@@ -73,6 +73,20 @@ Deno.test("settle: a successful payment is recorded with Paystack's own amount",
   assertEquals(calls[0].args.p_channel, "bank_transfer");
 });
 
+Deno.test("settle: Paystack's charge paid by the customer is not mistaken for a wrong price", async () => {
+  const { db, calls } = fakeDb("paid");
+  const tx = { status: "success", amount: 10153, requested_amount: 10000, currency: "NGN", id: 56, channel: "bank_transfer" };
+  await settle(db, "TSC-DA-2", SECRET, fakeFetch({ status: true, data: tx }));
+  assertEquals(calls[0].args.p_amount_kobo, 10000);
+});
+
+Deno.test("settle: paying less than the asked price still fails the price check", async () => {
+  const { db, calls } = fakeDb("review");
+  const tx = { status: "success", amount: 9000, requested_amount: 10000, currency: "NGN", id: 57 };
+  await settle(db, "TSC-DA-3", SECRET, fakeFetch({ status: true, data: tx }));
+  assertEquals(calls[0].args.p_amount_kobo, 9000);
+});
+
 Deno.test("settle: a failed payment is marked failed", async () => {
   const { db, calls } = fakeDb("failed");
   const result = await settle(db, "R2", SECRET, fakeFetch({ status: true, data: { status: "failed" } }));

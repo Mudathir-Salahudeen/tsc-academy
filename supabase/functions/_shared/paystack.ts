@@ -74,9 +74,15 @@ export async function settle(
   const tx = await paystackRequest(`/transaction/verify/${encodeURIComponent(reference)}`, secret, {}, fetchImpl);
 
   if (tx.status === "success") {
+    // When the customer pays Paystack's charge (for example on bank transfers), `amount` includes
+    // that charge and `requested_amount` is the price we asked for. Compare the price we asked for,
+    // as long as the total paid covers it.
+    const total = Number(tx.amount);
+    const requested = Number(tx.requested_amount);
+    const priced = Number.isFinite(requested) && requested > 0 && total >= requested ? requested : total;
     const { data, error } = await db.rpc("fulfil_payment", {
       p_reference: reference,
-      p_amount_kobo: Number(tx.amount),
+      p_amount_kobo: priced,
       p_currency: String(tx.currency ?? ""),
       p_paystack_id: tx.id ?? null,
       p_channel: tx.channel ?? null,
