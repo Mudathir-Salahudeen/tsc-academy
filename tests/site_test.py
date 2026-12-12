@@ -631,6 +631,9 @@ async def coupon_tests(browser):
     check("already enrolled: summary does not ask for money", "Total to pay" not in await text(page, ".ensum") and "Enrolled" in await text(page, ".ensum"))
     check("already enrolled: fits the phone screen", await page.evaluate("document.documentElement.scrollWidth-innerWidth") <= 0)
     await page.screenshot(path="/tmp/enrolled_phone.png")
+    await page.click("header.top a.brand")
+    await page.wait_for_timeout(500)
+    check("header logo goes to the home page", (await page.evaluate("location.hash")) == "#home")
     check("coupons: no script errors", not errors, errors)
     await page.context.close()
 
